@@ -21,6 +21,12 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAAPklEQVR4n
 try{
  for(const [name,width,height] of [['desktop',1440,900],['mobile',390,844]]){
   const ctx=await browser.newContext({viewport:{width,height},acceptDownloads:true});const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/https:\/\/(openrouter\.ai|api\.nano-gpt\.com|integrate\.api\.nvidia\.com|api\.openai\.com|api\.anthropic\.com)\/.*\/models(?:\?.*)?$/,async route=>{
+   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+   const host=new URL(route.request().url()).hostname;
+   const rows=host==='openrouter.ai'?[{id:'test/free',name:'Free test',pricing:{prompt:'0',completion:'0'},architecture:{input_modalities:['text'],output_modalities:['text']}},{id:'test/paid',name:'Paid test',pricing:{prompt:'0.000001',completion:'0.000003'},architecture:{input_modalities:['text','image'],output_modalities:['text']}},...Array.from({length:300},(_,i)=>({id:'test/model-'+i,pricing:{prompt:'0.000001',completion:'0.000003'}}))]:host==='api.nano-gpt.com'?[{id:'nano/test',pricing:{prompt:0.25,completion:1,currency:'USD',unit:'per_million_tokens'}}]:host==='integrate.api.nvidia.com'?[{id:'nvidia/test'}]:host==='api.openai.com'?[{id:'gpt-4.1-mini'}]:[{id:'claude-sonnet-4-5'}];
+   return route.fulfill({status:200,headers:cors,json:{data:rows}})
+  });
   await page.goto(url);await page.getByRole('heading',{name:'What shall we explore?'}).waitFor();await page.screenshot({path:'browser-evidence/'+name+'-home.png'});
   assert.equal(await page.getByRole('complementary').count(),0);
   await page.getByRole('button',{name:'Try without a key'}).click();assert.equal(await page.getByLabel('Message',{exact:true}).inputValue(),'calc: (12+8)*1.5');
@@ -28,7 +34,17 @@ try{
   await page.getByRole('button',{name:'Desk',exact:true}).click();await page.getByRole('button',{name:'New agent',exact:true}).click();await page.locator('#agent-name').fill('Evidence reviewer');
   await page.getByRole('button',{name:'Memory',exact:true}).click();await page.getByPlaceholder('Add to the ledger').fill('Evidence first');await page.getByRole('button',{name:'Add',exact:true}).click();await page.getByText('Evidence first',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Export',exact:true}).click();const dl=page.waitForEvent('download');await page.getByRole('button',{name:'Download agent.json'}).click();const exported=JSON.parse(await readFile(await (await dl).path(),'utf8'));assert.equal(exported.name,'Evidence reviewer');
-  await page.getByRole('button',{name:'Model',exact:true}).click();await page.locator('#preset').selectOption('openai');await page.locator('#key').fill('fixture-primary-key');
+  await page.getByRole('button',{name:'Model',exact:true}).click();await page.locator('#preset').selectOption('openrouter');
+  await page.getByText('Model catalog · 302',{exact:true}).waitFor();
+  await page.getByLabel('Filter model price',{exact:true}).selectOption('free');await page.getByRole('button',{name:'Select test/free',exact:true}).click();
+  assert.equal(await page.locator('#model').inputValue(),'test/free');
+  await page.getByLabel('Filter model price',{exact:true}).selectOption('paid');await page.getByLabel('Search model catalog',{exact:true}).fill('test/paid');await page.getByRole('button',{name:'Select test/paid',exact:true}).click();
+  assert.equal(await page.locator('#model').inputValue(),'test/paid');
+  await page.getByText('$1 / $3',{exact:true}).first().waitFor();
+  await page.screenshot({path:'browser-evidence/'+name+'-catalog.png'});
+  await page.locator('#preset').selectOption('nvidia');await page.getByRole('button',{name:'Select nvidia/test',exact:true}).waitFor();
+  await page.locator('#preset').selectOption('nanogpt');await page.getByRole('button',{name:'Select nano/test',exact:true}).waitFor();
+  await page.locator('#preset').selectOption('openai');await page.locator('#key').fill('fixture-primary-key');
   await page.getByRole('button',{name:'Add model',exact:false}).click();const profile=page.locator('.aix-profile').first();await profile.locator('select').first().selectOption('Anthropic');await profile.getByLabel('API key',{exact:true}).fill('fixture-secondary-key');await profile.getByLabel('Include in parallel').check();
   await page.getByLabel('Tavily API key',{exact:true}).fill('fixture-search-key');await page.getByLabel('Search enabled',{exact:true}).check();
   assert(!(await page.evaluate(()=>JSON.stringify(localStorage)+JSON.stringify(sessionStorage))).includes('fixture-'));
@@ -60,6 +76,7 @@ try{
   try{await page.getByAltText('image.png',{exact:true}).waitFor({timeout:20000});await page.getByText(/document\.pdf · /).waitFor({timeout:15000})}catch(e){console.error('Attachment diagnostics:',await page.locator('.aix-composer').innerText());await page.screenshot({path:'browser-evidence/'+name+'-attachment-failure.png'});throw e}
   await page.getByLabel('Message',{exact:true}).fill('Review these sources.');await page.getByRole('button',{name:'Send',exact:true}).click();await page.getByText(/Primary verified response/).waitFor({timeout:25000});await page.getByText(/Secondary verified response/).waitFor();
   assert.equal(primary,1);assert.equal(secondary,1);assert.equal(searches,5);await page.getByText('Research sources and retrieval status',{exact:true}).click();await page.getByRole('link',{name:'https://example.com/test'}).waitFor();
+  await page.getByText(/Run receipt · parallel/).click();await page.getByRole('button',{name:'Verify digest'}).click();await page.getByText('Digest matches',{exact:true}).waitFor();
   await page.screenshot({path:'browser-evidence/'+name+'-session.png'});
   await page.reload();await page.getByText(/Primary verified response/).waitFor();await page.getByRole('button',{name:'Desk',exact:true}).click();await page.getByRole('button',{name:'Model',exact:true}).click();assert.equal(await page.locator('#key').inputValue(),'');assert.equal(await page.locator('.aix-profile').getByLabel('API key',{exact:true}).inputValue(),'');assert.equal(await page.getByLabel('Tavily API key',{exact:true}).inputValue(),'');await page.getByRole('button',{name:'Memory',exact:true}).click();await page.getByText('Primary memory entry',{exact:true}).waitFor();assert.deepEqual(errors,[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await ctx.close();console.log(name+': minimal UI, PDF/image/text upload, parallel providers, research, ledger, export, and credential isolation PASS');

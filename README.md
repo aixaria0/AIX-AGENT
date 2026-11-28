@@ -81,3 +81,22 @@ Production assets are built into dist/. CI gates Pages deployment on unit tests,
 ## License
 
 MIT for project code the maintainer has rights to license. Dependencies retain their respective licenses.
+
+## AIX Omega visual system and model catalog
+
+The default theme is **Minimal White-Glow**, based on the supplied reference, with three optional accent variants (Nebula Teal, Eclipse Noir, Arcane Indigo). Choose Appearance in the Agent panel. All controls remain available; the initial workspace is intentionally sparse.
+
+OpenRouter, NanoGPT and NVIDIA NIM catalogs automatically load when selected; searching, filtering and pagination expose all entries returned by the provider, not a fixed 250-model limit. The browser attempts live requests and falls back to timestamped public catalog snapshots if unavailable. Snapshot listings are not proof of account access. OpenRouter prices are normalized from USD/token; NanoGPT detailed pricing uses its explicitly declared units. NVIDIA's catalog does not expose numeric per-model rates, so the UI labels developer access/limits instead of inventing zero rates. Free token pricing does not guarantee unlimited usage or eliminate other charges. Non-chat endpoints are listed but cannot be selected for chat. A cost estimator shows input/output token costs only. Provider charges, credits, subscription rules, context tiers, and account availability may differ.
+
+Refresh the public snapshots from the source APIs with:
+
+    node --experimental-strip-types scripts/snapshot-catalogs.mjs
+
+## Portfolio integration
+
+- [PERSONAL-LLM-SANCTUM](https://github.com/aixaria0/PERSONAL-LLM-SANCTUM): adapted the fast/deliberate execution architecture into explicit Fast, Parallel and Deliberate modes. Deliberate adds a model-assisted disagreement review and synthesis, not independent verification.
+- [Omni](https://github.com/aixaria0/Omni): adapted the portable evidence-receipt principle into an independently implemented browser-local SHA-256 run receipt. It binds input and source hashes, candidate output hashes, elapsed times, and execution status; digest verification detects changes relative to the recorded digest, not truth or authenticity. Receipt export is explicit, and no API keys or raw file contents are in the receipt.
+- [vqe-analyzer](https://github.com/aixaria0/vqe-analyzer): retained the principle of measured, exportable execution traces rather than simulated metrics. Its quantum solver is not embedded into the chat runtime.
+- The private AIX-OMEGA implementation and credentials are not copied into this public repository.
+
+No quantum claims, independent verification claims, or background execution claims are introduced.

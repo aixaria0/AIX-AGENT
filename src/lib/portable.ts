@@ -90,6 +90,8 @@ export const ENDPOINTS = [
   { id: "groq", label: "Groq", base: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile" },
   { id: "gemini", label: "Gemini", base: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-2.5-flash" },
   { id: "anthropic", label: "Anthropic", base: "https://api.anthropic.com/v1", model: "claude-sonnet-4-5" },
+  { id: "nvidia", label: "NVIDIA NIM", base: "https://integrate.api.nvidia.com/v1", model: "meta/llama-3.1-8b-instruct" },
+  { id: "nanogpt", label: "NanoGPT", base: "https://api.nano-gpt.com/api/v1", model: "auto-model" },
   { id: "openrouter", label: "OpenRouter", base: "https://openrouter.ai/api/v1", model: "openai/gpt-4.1-mini" },
   { id: "mistral", label: "Mistral", base: "https://api.mistral.ai/v1", model: "mistral-small-latest" },
   { id: "together", label: "Together", base: "https://api.together.xyz/v1", model: "meta-llama/Llama-3.3-70B-Instruct-Turbo" },

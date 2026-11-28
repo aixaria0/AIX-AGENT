@@ -10,6 +10,8 @@ export const PROVIDERS=[
  {name:"DeepSeek",baseUrl:"https://api.deepseek.com/v1",model:"deepseek-chat",format:"compatible",vision:false},
  {name:"Gemini",baseUrl:"https://generativelanguage.googleapis.com/v1beta",model:"gemini-2.5-flash",format:"gemini",vision:true},
  {name:"Anthropic",baseUrl:"https://api.anthropic.com/v1",model:"claude-sonnet-4-5",format:"anthropic",vision:true},
+ {name:"NVIDIA NIM",baseUrl:"https://integrate.api.nvidia.com/v1",model:"meta/llama-3.1-8b-instruct",format:"compatible",vision:false},
+ {name:"NanoGPT",baseUrl:"https://api.nano-gpt.com/api/v1",model:"auto-model",format:"compatible",vision:false},
  {name:"OpenRouter",baseUrl:"https://openrouter.ai/api/v1",model:"openai/gpt-4.1-mini",format:"compatible",vision:true},
  {name:"Groq",baseUrl:"https://api.groq.com/openai/v1",model:"llama-3.3-70b-versatile",format:"compatible",vision:false},
  {name:"Mistral",baseUrl:"https://api.mistral.ai/v1",model:"mistral-small-latest",format:"compatible",vision:false},
@@ -63,7 +65,7 @@ export async function runProfile(p:Profile,key:string,messages:ChatMessage[],tem
  return second.ok?second:{ok:true,content:JSON.stringify({say:tools})};
 }
 export async function parallelProfiles(entries:{profile:Profile;key:string}[],messages:ChatMessage[],temperature:number){
- return Promise.all(entries.slice(0,MAX_PROFILES+1).map(async({profile,key})=>{try{return {profile,result:await runProfile(profile,key,messages,temperature)}}catch{return {profile,result:{ok:false as const,error:"Model request failed."}}}}));
+ return Promise.all(entries.slice(0,MAX_PROFILES+1).map(async({profile,key})=>{const start=performance.now();try{const result=await runProfile(profile,key,messages,temperature);return {profile,result,elapsedMs:Math.round(performance.now()-start)}}catch{return {profile,result:{ok:false as const,error:"Model request failed."},elapsedMs:Math.round(performance.now()-start)}}}));
 }
 
 export async function discoverModels(p:Profile,key:string):Promise<{models:string[]}|{error:string}>{
