@@ -143,3 +143,5 @@
 .aix-orbit>div{position:absolute;left:50%;top:50%;width:3px;height:3px;background:var(--omega);border-radius:50%;box-shadow:0 0 7px var(--glow)}
 @media(max-height:700px){.aix-eclipse{height:105px}.aix-idle-footer .aix-orbit{display:none}.aix-idle .aix-scroll{flex:1;min-height:0}.aix-idle-footer{flex:none}.aix-idle-tools{margin:6px auto 10px}}
 @media(max-width:700px){.aix-idle .aix-scroll{flex:0 1 auto}.aix-eclipse{height:clamp(110px,18vh,160px)}.aix-idle .aix-composer-wrap{padding-top:8px}.aix-idle .aix-orbit{width:94px}.aix-idle .aix-conversation{padding-top:15px}}
+
+.aix-drawer-nav{grid-template-columns:repeat(5,minmax(0,1fr))}.aix-assurance-input,.aix-assurance-output{font:12px var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere;background:#0b0c0e;border:1px solid #333438;padding:10px;border-radius:8px;max-width:100%}.aix-assurance-input{width:100%;resize:vertical;color:#eee}.aix-assurance-output{color:#d7d7de}.aix-settings-group select{background:#0c0d0f;border:1px solid #333438;padding:8px;border-radius:7px;color:#eee}

@@ -1,3 +1,4 @@
+import type {ReserveInvocation} from "./invocation-budget.ts";
 import { chatCompletionsUrl } from "./portable.ts";
 
 export type ChatPart =
@@ -15,6 +16,7 @@ export async function postChat(input: {
   temperature: number;
   messages: ChatMessage[];
   maxTokens?: number;
+  reserve?: ReserveInvocation;
 }): Promise<{ ok: true; content: string } | { ok: false; error: string }> {
   const url = chatCompletionsUrl(input.baseUrl);
   if (!url) return { ok: false, error: "The endpoint must be a public https address, not an IP or a local name." };
@@ -29,6 +31,7 @@ export async function postChat(input: {
     messages: input.messages,
   };
 
+  if(input.reserve&&!input.reserve())return {ok:false,error:"Model HTTP attempt limit reached."};
   let response: Response;
   try {
     response = await fetch(url, {
@@ -51,7 +54,7 @@ export async function postChat(input: {
   if (!response.ok) {
     const detail = redact(await response.text().catch(() => "")).replaceAll(input.apiKey, "[redacted]").slice(0, 180);
     if (response.status === 400 && /max_tokens|max_completion_tokens|temperature/i.test(detail)) {
-      return postChatWith(url, input.apiKey, { ...body, temperature: undefined, max_tokens: undefined, max_completion_tokens: input.maxTokens ?? MAX_TOKENS });
+      return postChatWith(url, input.apiKey, { ...body, temperature: undefined, max_tokens: undefined, max_completion_tokens: input.maxTokens ?? MAX_TOKENS },input.reserve);
     }
     return { ok: false, error: `The endpoint returned ${response.status}${detail ? `: ${detail}` : "."}` };
   }
@@ -62,7 +65,9 @@ async function postChatWith(
   url: string,
   apiKey: string,
   body: Record<string, unknown>,
+  reserve?: ReserveInvocation,
 ): Promise<{ ok: true; content: string } | { ok: false; error: string }> {
+  if(reserve&&!reserve())return {ok:false,error:"Model HTTP attempt limit reached."};
   let response: Response;
   try {
     response = await fetch(url, {

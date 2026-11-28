@@ -1,3 +1,4 @@
+import type {ReserveInvocation} from "./invocation-budget.ts";
 import {postChat, type ChatMessage} from "./chat-proxy.ts";
 import {chatCompletionsUrl,isDirectBase,parseReply} from "./portable.ts";
 import {runNeeds} from "./tools.ts";
@@ -30,12 +31,12 @@ export function profileUrl(p:Profile):string|null{
  if(isDirectBase(p.baseUrl)){const u=new URL(p.baseUrl);u.hash="";u.search="";u.pathname=u.pathname.replace(/\/+$/,"").replace(/(?:\/chat\/completions)?$/,"/chat/completions");return u.toString()}
  return chatCompletionsUrl(p.baseUrl);
 }
-export async function requestProfile(p:Profile,key:string,messages:ChatMessage[],temperature:number):Promise<Result>{
+export async function requestProfile(p:Profile,key:string,messages:ChatMessage[],temperature:number,reserve?:ReserveInvocation):Promise<Result>{
  const url=profileUrl(p);
  if(!url||!p.model.trim())return {ok:false,error:"Invalid endpoint or model ID."};
  if(!key.trim()&&!isDirectBase(p.baseUrl))return {ok:false,error:"API key required."};
  if(!p.vision&&messages.some(m=>Array.isArray(m.content)&&m.content.some(c=>c.type==="image_url")))return {ok:false,error:"Vision is disabled for this model; image was not sent."};
- if(p.format==="compatible"&&!isDirectBase(p.baseUrl))return postChat({baseUrl:p.baseUrl,apiKey:key,model:p.model,temperature,messages,maxTokens:2400});
+ if(p.format==="compatible"&&!isDirectBase(p.baseUrl))return postChat({baseUrl:p.baseUrl,apiKey:key,model:p.model,temperature,messages,maxTokens:2400,reserve});
  try{
   const headers:Record<string,string>={"Content-Type":"application/json"};
   let body:unknown;
@@ -48,6 +49,7 @@ export async function requestProfile(p:Profile,key:string,messages:ChatMessage[]
    const system=messages.filter(m=>m.role==="system").map(m=>m.content).join("\n");
    body={model:p.model,system,max_tokens:2400,temperature:Math.min(1,temperature),messages:messages.filter(m=>m.role!=="system").map(m=>({role:m.role,content:typeof m.content==="string"?m.content:m.content.map(c=>c.type==="text"?{type:"text",text:c.text}:{type:"image",source:{type:"base64",media_type:c.image_url.url.split(";")[0].slice(5),data:c.image_url.url.split(",")[1]}})}))};
   }else{if(key)headers.Authorization="Bearer "+key;body={model:p.model,temperature,max_tokens:2400,messages}}
+  if(reserve&&!reserve())return {ok:false,error:"Model HTTP attempt limit reached."};
   const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(body),credentials:"omit",redirect:"error",signal:AbortSignal.timeout(60000)});
   if(!response.ok)return {ok:false,error:"Provider HTTP "+response.status};
   const data=await response.json();
@@ -55,17 +57,17 @@ export async function requestProfile(p:Profile,key:string,messages:ChatMessage[]
   return typeof content==="string"&&content.trim()?{ok:true,content}:{ok:false,error:"Empty model response."};
  }catch{return {ok:false,error:"Endpoint unreachable. Check CORS, network and credentials."}}
 }
-export async function runProfile(p:Profile,key:string,messages:ChatMessage[],temperature:number):Promise<Result>{
- const first=await requestProfile(p,key,messages,temperature);
+export async function runProfile(p:Profile,key:string,messages:ChatMessage[],temperature:number,reserve?:ReserveInvocation):Promise<Result>{
+ const first=await requestProfile(p,key,messages,temperature,reserve);
  if(!first.ok)return first;
  const parsed=parseReply(first.content);
  if(!parsed.need.length)return first;
  const tools=runNeeds(parsed.need);
- const second=await requestProfile(p,key,[...messages,{role:"assistant",content:first.content.slice(0,8000)},{role:"user",content:"Computed tool results. Use these, need must be empty.\n"+tools}],temperature);
+ const second=await requestProfile(p,key,[...messages,{role:"assistant",content:first.content.slice(0,8000)},{role:"user",content:"Computed tool results. Use these, need must be empty.\n"+tools}],temperature,reserve);
  return second.ok?second:{ok:true,content:JSON.stringify({say:tools})};
 }
-export async function parallelProfiles(entries:{profile:Profile;key:string}[],messages:ChatMessage[],temperature:number){
- return Promise.all(entries.slice(0,MAX_PROFILES+1).map(async({profile,key})=>{const start=performance.now();try{const result=await runProfile(profile,key,messages,temperature);return {profile,result,elapsedMs:Math.round(performance.now()-start)}}catch{return {profile,result:{ok:false as const,error:"Model request failed."},elapsedMs:Math.round(performance.now()-start)}}}));
+export async function parallelProfiles(entries:{profile:Profile;key:string}[],messages:ChatMessage[],temperature:number,reserve?:ReserveInvocation){
+ return Promise.all(entries.slice(0,MAX_PROFILES+1).map(async({profile,key})=>{const start=performance.now();try{const result=await runProfile(profile,key,messages,temperature,reserve);return {profile,result,elapsedMs:Math.round(performance.now()-start)}}catch{return {profile,result:{ok:false as const,error:"Model request failed."},elapsedMs:Math.round(performance.now()-start)}}}));
 }
 
 export async function discoverModels(p:Profile,key:string):Promise<{models:string[]}|{error:string}>{

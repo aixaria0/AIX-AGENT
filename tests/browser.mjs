@@ -32,7 +32,7 @@ try{
   await page.getByRole('button',{name:'Try without a key'}).click();assert.equal(await page.getByLabel('Message',{exact:true}).inputValue(),'calc: (12+8)*1.5');
   await page.getByRole('button',{name:'Send',exact:true}).click();await page.getByText('30',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Desk',exact:true}).click();await page.getByRole('button',{name:'New agent',exact:true}).click();await page.locator('#agent-name').fill('Evidence reviewer');
-  await page.getByRole('button',{name:'Memory',exact:true}).click();await page.getByPlaceholder('Add to the ledger').fill('Evidence first');await page.getByRole('button',{name:'Add',exact:true}).click();await page.getByText('Evidence first',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Verify',exact:true}).click();await page.getByRole('button',{name:'Run deterministic check'}).click();await page.getByText(/SUPPORTED_WITHIN_SCOPE/).waitFor();await page.getByRole('button',{name:'Memory',exact:true}).click();await page.getByPlaceholder('Add to the ledger').fill('Evidence first');await page.getByRole('button',{name:'Add',exact:true}).click();await page.getByText('Evidence first',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Export',exact:true}).click();const dl=page.waitForEvent('download');await page.getByRole('button',{name:'Download agent.json'}).click();const exported=JSON.parse(await readFile(await (await dl).path(),'utf8'));assert.equal(exported.name,'Evidence reviewer');
   await page.getByRole('button',{name:'Model',exact:true}).click();await page.locator('#preset').selectOption('openrouter');
   await page.getByText('Model catalog · 302',{exact:true}).waitFor();
@@ -66,7 +66,7 @@ try{
    searches++;const h=new URL(route.request().url()).hostname;const json=h.includes('wikipedia')?{query:{search:[{title:'Knowledge',snippet:'Wiki result'}]}}:h.includes('crossref')?{message:{items:[{title:['Paper'],URL:'https://doi.org/10.1/example'}]}}:h.includes('openalex')?{results:[]}:h.includes('github')?{items:[]}:{results:[{title:'Web evidence',url:'https://example.com/test',content:'Web snippet'}]};
    return route.fulfill({status:200,headers:cors,json})
   });
-  await page.locator('input[type=file]').setInputFiles([
+  await page.locator('#message-attachment').setInputFiles([
    {name:'notes.json',mimeType:'application/json',buffer:Buffer.from('{"value":"JSON evidence"}')},
    {name:'notes.md',mimeType:'text/markdown',buffer:Buffer.from('# Markdown evidence')},
    {name:'table.csv',mimeType:'text/csv',buffer:Buffer.from('field,value\nid,CSV evidence')},

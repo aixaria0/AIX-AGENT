@@ -100,3 +100,11 @@ Refresh the public snapshots from the source APIs with:
 - The private AIX-OMEGA implementation and credentials are not copied into this public repository.
 
 No quantum claims, independent verification claims, or background execution claims are introduced.
+
+## Assurance and execution controls
+
+The portfolio-informed update adds **Desk → Verify** for local typed task verification (integer expressions, state transitions, directed reachability), with an explicit negative control; import and audit receipt JSON against its digest and an optional independent digest pin. Use the same typed verifier from chat with the prefix verify: followed by the task/candidate JSON. No inference is required for these local checks.
+
+Model settings include an opt-in fail-closed zero-token route policy, maximum candidate count and a shared model HTTP attempt limit covering retries, Bench, tool follow-ups and deliberate review. The receipt records the used allowance. The Memory panel includes opt-out lexical recall of relevant earlier agent-local records, with disclosed recalled excerpts. These are bounded mechanisms, not claims of universal verification, cost guarantees, or autonomous execution.
+
+See [portfolio integration and trust boundaries](docs/PORTFOLIO-INTEGRATION.md).
