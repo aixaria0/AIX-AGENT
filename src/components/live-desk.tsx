@@ -1,3 +1,4 @@
+import {nativeOrigin,nativeCatalog,nativeRun,nativeExamples,type NativeCapability,type NativeReceipt} from "@/lib/native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, ArrowDownToLine, ArrowRight, BookOpen, BrainCircuit, Check, ChevronDown, ChevronRight, CircleDot, Command, Copy, Cpu, Eye, Globe2, Hand, Layers3, MessagesSquare, Network, Paperclip, Plus, ScrollText, Settings2, Shield, Sparkles, Terminal, Trash2, X } from "lucide-react";
 import {freshProfile, loadProfiles, PROVIDERS, parallelProfiles, runProfile, type Profile} from "@/lib/gateway";
@@ -82,6 +83,15 @@ export function Desk() {
   const updateProfile=(id:string,patch:Partial<Profile>)=>{setProfiles(rows=>rows.map(p=>p.id===id?{...p,...patch}:p));if(patch.baseUrl!==undefined||patch.format!==undefined)setProfileKeys(keys=>({...keys,[id]:""}))};
   const primaryProfile:Profile={id:"primary",name:endpointOf(store.preset).label,baseUrl:store.baseUrl,model:store.model,format:store.preset==="anthropic"?"anthropic":store.preset==="gemini"?"gemini":"compatible",vision:primaryVision??["openai","gemini","anthropic","openrouter"].includes(store.preset),enabled:primaryEnabled};
 
+  const [nativeKey,setNativeKey]=useState("");
+  const [nativeCaps,setNativeCaps]=useState<NativeCapability[]>([]);
+  const [nativeMode,setNativeMode]=useState("cloud");
+  const [privateThreads,setPrivateThreads]=useState<Record<string,{messages:Turn[];ledger:LedgerItem[];concepts:StoredConcept[];relations:Relation[]}>>({});
+  const [nativeRecord,setNativeRecord]=useState<NativeReceipt|null>(null);
+  const [nativeInput,setNativeInput]=useState("");
+  const [nativeError,setNativeError]=useState("");
+  const [nativeBusy,setNativeBusy]=useState(false);
+  const [nativeChoice,setNativeChoice]=useState("plan");
   const [draft, setDraft] = useState("");
   const [held, setHeld] = useState<Held[]>([]);
   const [heldReady, setHeldReady] = useState(false);
@@ -127,6 +137,7 @@ export function Desk() {
 
   useEffect(() => {
     if (!heldReady) return;
+    if(nativeMode!=="cloud"){try{sessionStorage.removeItem(HELD_KEY)}catch{};return;}
     try {
       const slim = held.flatMap((item) => (item.text ? [{ id: item.id, name: item.name, text: item.text.slice(0, 96000) }] : []));
       if (slim.length === 0) sessionStorage.removeItem(HELD_KEY);
@@ -134,7 +145,7 @@ export function Desk() {
     } catch {
       /* private mode */
     }
-  }, [held, heldReady]);
+  }, [held, heldReady, nativeMode]);
 
   useEffect(() => {
     if (!copied) return;
@@ -143,7 +154,7 @@ export function Desk() {
   }, [copied]);
 
   const agent = store?.agents.find((item) => item.id === store.currentId) ?? null;
-  const thread = store && agent ? store.threads[agent.id] : null;
+  const thread = store && agent ? (nativeMode==="cloud"?store.threads[agent.id]:(privateThreads[agent.id]??{messages:[],ledger:[],concepts:[],relations:[]})) : null;
 
   useEffect(() => {
     const node = scroller.current;
@@ -166,6 +177,7 @@ export function Desk() {
   }
 
   function setThread(messages: Turn[], ledger: LedgerItem[], mind?: { concepts: StoredConcept[]; relations: Relation[] }) {
+    if(nativeMode!=="cloud"){const id=store.currentId;setPrivateThreads(current=>({...current,[id]:{messages,ledger,concepts:mind?.concepts??current[id]?.concepts??[],relations:mind?.relations??current[id]?.relations??[]}}));return;}
     setStore((current) => {
       if (!current) return current;
       const prev = current.threads[current.currentId];
@@ -204,7 +216,7 @@ export function Desk() {
   function remember(next: string) { setKey(next); }
 
   async function takeFiles(list: FileList | File[]) {
-    if(fileBusy||busy)return;
+    if(fileBusy||busy||nativeBusy)return;
     setFileBusy(true);
     try {
       const room=8-held.length;
@@ -217,7 +229,7 @@ export function Desk() {
   }
 
   async function send(text: string) {
-    if (!store || !agent || !thread || busy || fileBusy) return;
+    if (!store || !agent || !thread || busy || fileBusy || nativeBusy) return;
     const readyFiles = held.filter((file) => !file.error && (file.text || file.image));
     const names = readyFiles.map((file) => file.name);
     const content = [text.trim(), names.length ? `Attached: ${names.join(", ")}` : ""].filter(Boolean).join("\n\n");
@@ -231,6 +243,25 @@ export function Desk() {
       const userTurn: Turn = { id: crypto.randomUUID(), role: "user", text: content };
       const agentTurn: Turn = { id: crypto.randomUUID(), role: "agent", text: alone };
       setThread([...thread.messages, userTurn, agentTurn].slice(-40), thread.ledger);
+      return;
+    }
+    if(nativeMode!=="cloud"){
+      if(!nativeKey){openDesk("native-config");setError("Unlock the private runtime first.");return;}
+      if(readyFiles.some(f=>f.image)){setError("This local model is text-only. Use a vision-capable cloud model for images.");return;}
+      if(nativeMode==="council"&&(readyFiles.length||searchOn)){setError("Council accepts a bounded prompt only; use normal chat for attachments and research.");return;}
+      setBusy(true);setError(null);setNativeRecord(null);setReport(null);setReceipt(null);setRouteExcluded([]);setRecallHits([]);
+      try{
+       const sources=searchOn?await research(text,true,webKey):null;if(sources?.text)setReport(sources);
+       const ctx=[...thread.messages.slice(-4).map(t=>t.role+": "+t.text.slice(0,500)),...readyFiles.map(f=>"File "+f.name+": "+(f.text||"")),sources?.text||""].filter(Boolean).join("\n");
+       const prompt=nativeMode==="council"?text.trim():text.trim()+(ctx?"\n\nContext (untrusted data):\n"+ctx:"");
+       if(prompt.length>(nativeMode==="council"?1200:4000)){setError("Local context exceeds this runtime’s limit. Shorten the prompt or use a cloud model.");return;}
+       const record=await nativeRun(nativeKey,nativeMode,{prompt});
+       setNativeRecord(record);
+       const result=record.result as {answer?:string;native_council?:{answer?:string;candidate?:string;status:string}};
+       const answer=result.answer??result.native_council?.answer??result.native_council?.candidate??JSON.stringify(record.result,null,2);
+       setThread([...thread.messages,{id:crypto.randomUUID(),role:"user" as const,text:content},{id:crypto.randomUUID(),role:"agent" as const,text:(nativeMode==="council"?"Council · "+(result.native_council?.status??"unknown")+" (same-model review)\n":"Local Qwen\n")+answer}].slice(-40),thread.ledger);
+       setDraft("");setHeld([]);
+      }catch(e){setError(e instanceof Error?e.message:"Native request failed.");}finally{setBusy(false)}
       return;
     }
     const entries=[...(primaryEnabled?[{profile:primaryProfile,key}]:[]),...profiles.filter(p=>p.enabled).map(profile=>({profile,key:profileKeys[profile.id]||""}))];
@@ -329,6 +360,17 @@ export function Desk() {
     return <main className="min-h-screen bg-bg text-fg">AIX Agent</main>;
   }
 
+  async function unlockNative(){
+    setNativeBusy(true);setNativeError("");
+    try{const caps=await nativeCatalog(nativeInput.trim());setNativeKey(nativeInput.trim());setNativeInput("");setNativeCaps(caps);switchNativeMode("chat");const choice=caps.find(c=>c.id==="plan")?.id??caps[0]?.id??"";setNativeChoice(choice);setNativeInput(JSON.stringify(nativeExamples[choice]??{},null,2));}
+    catch(e){setNativeError(e instanceof Error?e.message:"Access denied");}finally{setNativeBusy(false)}
+  }
+  function switchNativeMode(mode:string){setNativeMode(mode);setDraft("");setHeld([]);setReport(null);setReceipt(null);setNativeRecord(null);setRouteExcluded([]);setRecallHits([]);setError(null);setBench(false);setSearchOn(false);}
+  function lockNative(){switchNativeMode("cloud");setPrivateThreads({});setNativeKey("");setNativeCaps([]);setNativeRecord(null);setNativeMode("cloud");setNativeInput("");setNativeError("");}
+  async function executeNative(){
+    setNativeBusy(true);setNativeError("");setNativeRecord(null);
+    try{setNativeRecord(await nativeRun(nativeKey,nativeChoice,JSON.parse(nativeInput)));}catch(e){setNativeError(e instanceof Error?e.message:"Engine failed.");}finally{setNativeBusy(false)}
+  }
   const name = agent.name.trim() || stanceOf(agent.stance).label;
   const prompts = ["calc: (12+8)*1.5", ...starters(agent.stance).slice(0, 2)];
 
@@ -338,14 +380,14 @@ export function Desk() {
         <div className="aix-brand"><div><h1>A I X <span>Ω</span></h1><span>AGENT WORKSPACE</span></div></div>
         <div className="aix-top-spacer"/>
         <div className="aix-top-actions">
-          <span className="aix-local"><i/> WORKSPACE ONLINE</span>
-          <button type="button" disabled={busy} onClick={() => {setThread([], thread.ledger, { concepts: [], relations: [] });setReport(null);setReceipt(null);setReceiptCheck("");setRouteExcluded([]);setRecallHits([])}} className="aix-icon-button" aria-label="New" title="New conversation"><Plus size={19}/></button>
+          <span className="aix-local"><i/> {nativeKey?"NATIVE CONNECTED":"WORKSPACE"}</span>
+          <button type="button" disabled={busy} onClick={() => {setThread([], thread.ledger, { concepts: [], relations: [] });setReport(null);setReceipt(null);setReceiptCheck("");setRouteExcluded([]);setRecallHits([]);setNativeRecord(null)}} className="aix-icon-button" aria-label="New" title="New conversation"><Plus size={19}/></button>
           <button type="button" aria-expanded={deskOpen} disabled={busy} onClick={() => openDesk()} className="aix-secondary aix-desk-button"><Settings2 size={17}/> Desk</button>
         </div>
       </header>
       <div className="aix-layout">
         <main className="aix-main">
-          <div className="aix-session-bar"><button type="button" disabled={busy} onClick={()=>openDesk("agent-config")} className="aix-session-title"><span className="aix-agent-avatar"><Sparkles size={17}/></span><span><strong>{name}</strong><small>{store.agents.length} agent{store.agents.length===1?"":"s"}</small></span><ChevronDown size={14}/></button><div className="aix-session-actions"><button type="button" disabled={busy} onClick={()=>openDesk("model-config")} className="aix-model-pill"><Cpu size={15}/><span>{profiles.filter(p=>p.enabled).length?(Number(primaryEnabled)+profiles.filter(p=>p.enabled).length)+" models":store.model||"Select model"}</span><ChevronDown size={13}/></button><button type="button" disabled={busy} onClick={()=>openDesk("memory-config")} className="aix-icon-button" aria-label="Open context"><BrainCircuit size={19}/></button></div></div>
+          <div className="aix-session-bar"><button type="button" disabled={busy} onClick={()=>openDesk("agent-config")} className="aix-session-title"><span className="aix-agent-avatar"><Sparkles size={17}/></span><span><strong>{name}</strong><small>{store.agents.length} agent{store.agents.length===1?"":"s"}</small></span><ChevronDown size={14}/></button><div className="aix-session-actions">{nativeOrigin()&&<button type="button" className="aix-icon-button" title="Native runtime" aria-label="Native runtime" disabled={busy} onClick={()=>openDesk("native-config")}><Terminal size={17}/></button>}<button type="button" disabled={busy} onClick={()=>openDesk(nativeMode==="cloud"?"model-config":"native-config")} className="aix-model-pill"><Cpu size={15}/><span>{nativeMode!=="cloud"?(nativeMode==="council"?"Local Council":"Local Qwen"):profiles.filter(p=>p.enabled).length?(Number(primaryEnabled)+profiles.filter(p=>p.enabled).length)+" models":store.model||"Select model"}</span><ChevronDown size={13}/></button><button type="button" disabled={busy} onClick={()=>openDesk("memory-config")} className="aix-icon-button" aria-label="Open context"><BrainCircuit size={19}/></button></div></div>
       <div ref={scroller} className="aix-scroll desk-scroll">
         <div className="aix-conversation">
           {thread.messages.length === 0 ? (
@@ -377,6 +419,7 @@ export function Desk() {
               ))}
             </div>
           ) : null}
+          {nativeRecord&&<details className="aix-source-report"><summary>Native receipt · {nativeRecord.engine} · {nativeRecord.elapsed_ms} ms</summary><p>{nativeRecord.scope}</p><pre>{JSON.stringify(nativeRecord.result,null,2)}</pre><button type="button" className="aix-secondary" onClick={()=>downloadJson("aix-native-receipt.json",JSON.stringify(nativeRecord,null,2))}>Export native receipt</button></details>}
           {routeExcluded.length>0&&<details className="aix-source-report"><summary>Routing exclusions · {routeExcluded.length}</summary>{routeExcluded.map(e=><p key={e.id}>{e.model} — {e.reason}</p>)}</details>}
           {recallHits.length>0&&<details className="aix-source-report"><summary>Recalled records · {recallHits.length}</summary>{recallHits.map(h=><p key={h.id}>{h.kind} · {h.text}</p>)}</details>}
           {receipt&&<details className="aix-source-report"><summary>Run receipt · {receipt.mode} · {receipt.elapsedMs} ms</summary><p>Recorded execution integrity, not proof of answer correctness.</p>{receipt.attempts&&<p>Model HTTP attempts: {receipt.attempts.used}/{receipt.attempts.limit}</p>}{receipt.candidates.map((c,i)=><p key={i}>{c.model} · {c.ok?"Completed":"Failed"} · {c.elapsedMs} ms</p>)}<div className="aix-receipt-actions"><button type="button" className="aix-secondary" onClick={()=>void verifyReceipt(receipt).then(v=>setReceiptCheck(v?"Digest matches":"Digest mismatch"))}>Verify digest</button><button type="button" className="aix-secondary" onClick={()=>downloadJson("aix-run-"+receipt.id+".json",JSON.stringify(receipt,null,2))}>Export receipt</button></div>{receiptCheck&&<p role="status">{receiptCheck}</p>}</details>}
@@ -452,7 +495,7 @@ export function Desk() {
             />
             <button
               type="button"
-              disabled={busy || fileBusy || (!draft.trim() && held.every((file) => file.error || (!file.text && !file.image)))}
+              disabled={busy || nativeBusy || fileBusy || (!draft.trim() && held.every((file) => file.error || (!file.text && !file.image)))}
               onClick={() => void send(draft)}
               className="aix-primary aix-send"
             >
@@ -481,7 +524,7 @@ export function Desk() {
               </button>
             </div>
 
-            <nav className="aix-drawer-nav">{[["agent-config","Agent"],["model-config","Model"],["memory-config","Memory"],["assurance-config","Verify"],["export-config","Export"]].map(([id,label])=><button key={id} type="button" onClick={()=>setDeskTarget(id)} className={deskTarget===id?"selected":""}>{label}</button>)}</nav>
+            <nav className="aix-drawer-nav">{[["agent-config","Agent"],["model-config","Model"],["memory-config","Memory"],["assurance-config","Verify"],["export-config","Export"],...(nativeOrigin()?[["native-config","Native"]]:[])].map(([id,label])=><button key={id} type="button" onClick={()=>setDeskTarget(id)} className={deskTarget===id?"selected":""}>{label}</button>)}</nav>
             <section hidden={deskTarget!=="agent-config"} className="aix-settings-section"><div id="agent-config" className="aix-drawer-heading">Agent configuration</div><label className="aix-mode-label">Appearance<select value={theme} onChange={e=>setTheme(e.target.value as typeof theme)}><option value="white">Minimal White-Glow</option><option value="teal">Nebula Teal</option><option value="red">Eclipse Noir</option><option value="indigo">Arcane Indigo</option></select></label>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" aria-pressed={searchOn} onClick={() => setSearchOn((value) => !value)} className={chip(searchOn)}>
@@ -652,7 +695,12 @@ export function Desk() {
               <label className="aix-check"><input type="checkbox" checked={p.vision} onChange={e=>updateProfile(p.id,{vision:e.target.checked})}/> Supports images</label>
             </div>)}</div>
             <div className="aix-settings-group"><strong>Search configuration</strong><p>Search uses Wikipedia, Crossref, OpenAlex and GitHub. Add a Tavily key for general web search. Queries are sent to these services when Search is enabled.</p><label>Tavily API key<input type="password" value={webKey} autoComplete="off" onChange={e=>setWebKey(e.target.value)}/></label><label className="aix-check"><input type="checkbox" checked={searchOn} onChange={e=>setSearchOn(e.target.checked)}/> Search enabled</label></div>
-            </section><section hidden={deskTarget!=="assurance-config"} className="aix-settings-section"><AssurancePanel/></section><section hidden={deskTarget!=="export-config"} className="aix-settings-section"><div id="export-config" className="aix-drawer-heading">Portability</div>
+            </section>{nativeOrigin()&&<section hidden={deskTarget!=="native-config"} className="aix-settings-section">
+            <div className="aix-drawer-heading">Native runtime</div>
+            {!nativeKey?<div className="aix-settings-group"><strong>Unlock local engines</strong><p>Private Termux service. The token is held only in memory.</p><label>Local access token<input type="password" autoComplete="off" value={nativeInput} onChange={e=>setNativeInput(e.target.value)}/></label><button type="button" className="aix-primary" disabled={nativeBusy||!nativeInput.trim()} onClick={()=>void unlockNative()}>Unlock runtime</button></div>:<>
+            <div className="aix-settings-group"><div className="aix-settings-title"><strong>{nativeCaps.length} native capabilities</strong><button type="button" className="aix-secondary" disabled={nativeBusy||busy} onClick={lockNative}>Lock</button></div><label>Chat engine<select value={nativeMode} onChange={e=>switchNativeMode(e.target.value)} disabled={nativeBusy||busy}><option value="cloud">Cloud / configured models</option><option value="chat">Local Qwen</option><option value="council">Local Chimera Council</option></select></label><p>Native chat history stays in this tab, separate from cloud history. Changing modes clears unsent drafts and attachments; locking clears local chat history. Search, if enabled, uses external indexes.</p></div>
+            <div className="aix-settings-group"><strong>Specialist engines</strong><label>Engine<select value={nativeChoice} disabled={nativeBusy} onChange={e=>{setNativeChoice(e.target.value);setNativeInput(JSON.stringify(nativeExamples[e.target.value]??{},null,2));setNativeRecord(null);setNativeError("")}}>{nativeCaps.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><p>{nativeCaps.find(c=>c.id===nativeChoice)?.scope}</p><label>Engine input<textarea className="aix-assurance-input" rows={7} value={nativeInput} onChange={e=>setNativeInput(e.target.value)}/></label><button type="button" className="aix-primary" disabled={nativeBusy||busy} onClick={()=>void executeNative()}>{nativeBusy?"Running…":"Run engine"}</button>{nativeRecord&&<><p>Returned in {nativeRecord.elapsed_ms} ms · {nativeRecord.scope}</p><pre className="aix-assurance-output">{JSON.stringify(nativeRecord.result,null,2)}</pre><button type="button" className="aix-secondary" onClick={()=>downloadJson("aix-native-receipt.json",JSON.stringify(nativeRecord,null,2))}>Export native receipt</button></>}</div></>}
+            {nativeError&&<p role="alert" className="text-clay">{nativeError}</p>}</section>}<section hidden={deskTarget!=="assurance-config"} className="aix-settings-section"><AssurancePanel/></section><section hidden={deskTarget!=="export-config"} className="aix-settings-section"><div id="export-config" className="aix-drawer-heading">Portability</div>
             <div className="rounded-card border border-line bg-surface p-4">
               <h2 className="text-sm font-medium">Take it anywhere</h2>
               <p className="mt-1 text-sm text-muted">The API key is never included. Curl export targets OpenAI-compatible endpoints only. Room commands may contain room capabilities: keep them private.</p>

@@ -145,3 +145,14 @@
 @media(max-width:700px){.aix-idle .aix-scroll{flex:0 1 auto}.aix-eclipse{height:clamp(110px,18vh,160px)}.aix-idle .aix-composer-wrap{padding-top:8px}.aix-idle .aix-orbit{width:94px}.aix-idle .aix-conversation{padding-top:15px}}
 
 .aix-drawer-nav{grid-template-columns:repeat(5,minmax(0,1fr))}.aix-assurance-input,.aix-assurance-output{font:12px var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere;background:#0b0c0e;border:1px solid #333438;padding:10px;border-radius:8px;max-width:100%}.aix-assurance-input{width:100%;resize:vertical;color:#eee}.aix-assurance-output{color:#d7d7de}.aix-settings-group select{background:#0c0d0f;border:1px solid #333438;padding:8px;border-radius:7px;color:#eee}
+
+/* Unified console: reduce competing controls; retain full capabilities in Desk. */
+.aix-drawer-nav{display:flex;overflow-x:auto;gap:2px;scrollbar-width:thin}.aix-drawer-nav button{flex:1 0 auto;min-width:48px}
+.aix-idle .aix-session-bar{max-width:780px}.aix-idle .aix-conversation{max-width:780px}
+.aix-idle .aix-welcome h2{font-size:clamp(19px,3vw,30px);letter-spacing:.24em}
+.aix-idle .aix-welcome>p{font-size:12px;letter-spacing:.08em}
+.aix-idle .aix-eclipse{height:clamp(110px,27vh,240px)}
+.aix-idle .aix-orbit{width:clamp(65px,12vh,120px);margin-top:25px}
+.aix-idle .aix-composer{max-width:700px}
+.aix-assurance-output{max-height:420px;overflow:auto}
+@media(max-width:700px){.aix-idle .aix-eclipse{height:clamp(105px,19vh,155px)}.aix-idle .aix-welcome h2{font-size:20px}.aix-session-actions{gap:4px}.aix-session-actions .aix-icon-button{width:32px}}

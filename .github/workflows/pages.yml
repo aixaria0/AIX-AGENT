@@ -29,6 +29,11 @@ jobs:
           name: browser-evidence
           path: browser-evidence/
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: github.ref != 'refs/heads/main'
+        with:
+          name: native-ui-build
+          path: dist/
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
