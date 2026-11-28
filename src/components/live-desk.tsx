@@ -359,10 +359,13 @@ export function Desk() {
   return (
     <div className={"aix-shell theme-"+theme+(thread.messages.length===0?" aix-idle":"")}>
       <header className="aix-topbar" inert={deskOpen}>
-        <a className="aix-brand" href="./" aria-label="AIX Agent home" onClick={e=>{e.preventDefault();scroller.current?.scrollTo({top:0,behavior:"auto"})}}><span className="aix-brand-mark" aria-hidden="true">Ω</span><span className="aix-wordmark">AIX <span>AGENT</span></span></a>
-        <div className="aix-top-spacer"/>
+        <a className="aix-brand" href="./" aria-label="AIX Agent home" onClick={e=>{e.preventDefault();scroller.current?.scrollTo({top:0,behavior:"auto"})}}><span className="aix-brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14.5" stroke="currentColor" opacity=".24"/><path d="M6 23h7v-3a9 9 0 1 1 10 0v3h7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><circle cx="18" cy="3.5" r="1.4" fill="currentColor"/></svg></span><span className="aix-wordmark">AIX<span> Ω</span></span></a>
+        <div className="aix-session-bar">
+            <button type="button" disabled={busy} onClick={()=>openDesk("agent-config")} className="aix-session-title"><span><strong>{name}</strong></span><ChevronDown size={13}/></button>
+            <div className="aix-session-actions"><button type="button" disabled={busy} onClick={()=>openDesk("model-config")} className="aix-model-pill" title="Configure models"><i className={"aix-model-state "+(configuredCount?"configured":"")}/><span>{modelLabel}</span><ChevronDown size={13}/></button></div>
+          </div><div className="aix-top-spacer"/>
         <div className="aix-top-actions">
-          <span className="aix-local"><i/> WEB WORKSPACE</span>
+
           <button type="button" disabled={busy} onClick={()=>openDesk("memory-config")} className="aix-top-link" aria-label="Ledger"><BookOpen size={17}/><span>Ledger</span></button>
           <button type="button" disabled={busy} onClick={() => {if(thread.messages.length&&!window.confirm("Start a new conversation? The current chat history will be cleared; the ledger stays."))return;setThread([], thread.ledger, { concepts: [], relations: [] });setReport(null);setReceipt(null);setReceiptCheck("");setRouteExcluded([]);setRecallHits([]);setDraft("");setHeld([])}} className="aix-icon-button" aria-label="New" title="New conversation"><Plus size={19}/></button>
           <button type="button" aria-expanded={deskOpen} disabled={busy} onClick={() => openDesk()} className="aix-secondary aix-desk-button"><Settings2 size={17}/> Desk</button>
@@ -370,10 +373,6 @@ export function Desk() {
       </header>
       <div className="aix-layout" inert={deskOpen}>
         <main className="aix-main">
-          <div className="aix-session-bar">
-            <button type="button" disabled={busy} onClick={()=>openDesk("agent-config")} className="aix-session-title"><span className="aix-agent-avatar"><Sparkles size={16}/></span><span><strong>{name}</strong><small>{store.agents.length} agent{store.agents.length===1?"":"s"}</small></span><ChevronDown size={13}/></button>
-            <div className="aix-session-actions"><button type="button" disabled={busy} onClick={()=>openDesk("model-config")} className="aix-model-pill" title="Configure models"><i className={"aix-model-state "+(configuredCount?"configured":"")}/><span>{modelLabel}</span><ChevronDown size={13}/></button><button type="button" disabled={busy} onClick={()=>openDesk("memory-config")} className="aix-icon-button" aria-label="Open context" title="Ledger and memory"><BrainCircuit size={18}/></button></div>
-          </div>
       <div ref={scroller} className="aix-scroll desk-scroll">
         <div className="aix-conversation">
           {thread.messages.length === 0 ? (
@@ -382,14 +381,14 @@ export function Desk() {
                 <div className="aix-celestial-halo"/><div className="aix-celestial-disc"/><div className="aix-celestial-flare"/><div className="aix-celestial-orbit"/>
               </div>
               <div className="aix-welcome-copy">
-                <span className="aix-welcome-kicker">THE INTELLIGENCE WORKSPACE</span>
-                <h2 aria-label="What shall we explore?">AIX <span>Ω</span> Agent</h2>
-                <p>Explore. Reason. Build with evidence.</p>
+                <span className="aix-welcome-kicker">INTELLIGENCE / EVIDENCE</span>
+                <h2 aria-label="What shall we explore?">AIX <span>Ω</span></h2>
+                <p>What shall we explore?</p>
               </div>
               <div className="aix-hero-actions"><button type="button" onClick={()=>openDesk("model-config")} className="aix-secondary">{configuredCount?"Manage models":"Connect models"} <ArrowRight size={14}/></button><button type="button" onClick={()=>{setDraft("calc: (12+8)*1.5");document.getElementById("say")?.focus()}} className="aix-secondary"><Terminal size={15}/> Try without a key</button></div>
             </div>
           ) : (
-            thread.messages.map(turn=><article key={turn.id} className={"aix-turn "+(turn.role==="user"?"aix-user-turn":"aix-agent-turn")}><div className="aix-turn-meta"><span className="aix-turn-avatar">{turn.role==="user"?"U":<span aria-hidden="true">Ω</span>}</span><strong>{turn.role==="user"?"You":name}</strong>{turn.role==="agent"?<span className="aix-turn-tag">AGENT</span>:null}</div>{turn.role==="user"?<p dir="auto">{turn.text}</p>:<><div className="aix-answer" dir="auto"><Markdown remarkPlugins={[remarkGfm]} skipHtml disallowedElements={["img"]} components={{a:({node,...props})=><a {...props} target="_blank" rel="noopener noreferrer"/>,table:({node,...props})=><div className="aix-table-scroll"><table {...props}/></div>}}>{turn.text}</Markdown></div><div className="aix-turn-actions"><button type="button" onClick={()=>copyText(turn.id,turn.text)} aria-label="Copy response"><Copy size={14}/>{copied===turn.id?"Copied":"Copy"}</button></div></>}</article>)
+            thread.messages.map(turn=><article key={turn.id} className={"aix-turn "+(turn.role==="user"?"aix-user-turn":"aix-agent-turn")}><div className="aix-turn-meta">{turn.role==="agent"&&<span className="aix-turn-avatar" aria-hidden="true">Ω</span>}<strong>{turn.role==="user"?"You":name}</strong></div>{turn.role==="user"?<p dir="auto">{turn.text}</p>:<><div className="aix-answer" dir="auto"><Markdown remarkPlugins={[remarkGfm]} skipHtml disallowedElements={["img"]} components={{a:({node,...props})=><a {...props} target="_blank" rel="noopener noreferrer"/>,table:({node,...props})=><div className="aix-table-scroll"><table {...props}/></div>}}>{turn.text}</Markdown></div><div className="aix-turn-actions"><button type="button" onClick={()=>copyText(turn.id,turn.text)} aria-label="Copy response"><Copy size={14}/>{copied===turn.id?"Copied":"Copy"}</button></div></>}</article>)
           )}
           {(thread.concepts ?? []).length > 0 ? (
             <div className="aix-inline-concepts border-t border-line pt-3">
@@ -469,7 +468,7 @@ export function Desk() {
             <textarea
               id="say"
               value={draft}
-              rows={2}
+              rows={1}
               maxLength={4000}
               onChange={(event) => setDraft(event.target.value)}
               onPaste={event=>{const files=Array.from(event.clipboardData.files);if(files.length){event.preventDefault();void takeFiles(files)}}}
@@ -486,12 +485,12 @@ export function Desk() {
               type="button"
               disabled={busy || fileBusy || (!draft.trim() && held.every((file) => file.error || (!file.text && !file.image)))}
               onClick={() => void send(draft)}
-              className="aix-primary aix-send"
+              aria-label={fileBusy?"Reading…":busy?"Working…":"Send"} className="aix-primary aix-send"
             >
               <span className="aix-send-label">{fileBusy?"Reading…":busy ? "Working…" : "Send"}</span> <ArrowUp size={19}/>
             </button>
           </div>
-          <div className="aix-compose-tools"><button type="button" aria-pressed={searchOn} onClick={()=>setSearchOn(v=>!v)} disabled={busy}><Globe2 size={15}/> Search <i className={searchOn?"on":""}/></button><button type="button" aria-pressed={bench} onClick={()=>setBench(v=>!v)} disabled={busy}><Network size={15}/> Bench <i className={bench?"on":""}/></button><button type="button" className="aix-compose-mode" disabled={busy} onClick={()=>openDesk("model-config")}><CircleDot size={14}/>{runMode==="fast"?"Fast":runMode==="deliberate"?"Deliberate":"Parallel"}<ChevronDown size={11}/></button><span>Enter to send · Shift + Enter for newline</span></div>
+          <div className="aix-compose-tools"><button type="button" aria-pressed={searchOn} onClick={()=>setSearchOn(v=>!v)} disabled={busy}><Globe2 size={15}/> Search <i className={searchOn?"on":""}/></button><button type="button" aria-pressed={bench} onClick={()=>setBench(v=>!v)} disabled={busy}><Network size={15}/> Bench <i className={bench?"on":""}/></button><button type="button" className="aix-compose-mode" disabled={busy} onClick={()=>openDesk("model-config")}><CircleDot size={14}/>{runMode==="fast"?"Fast":runMode==="deliberate"?"Deliberate":"Parallel"}<ChevronDown size={11}/></button><span className="aix-key-hint">↵ send</span></div>
         </div>
         <div className="aix-compose-caption">Model outputs may be inaccurate. Verify consequential decisions.</div>
       </form>

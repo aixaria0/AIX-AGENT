@@ -195,3 +195,43 @@
 .aix-shell :focus-visible{outline:2px solid var(--omega);outline-offset:3px}
 @media(max-width:700px){.aix-topbar{height:57px;padding:0 14px;gap:7px}.aix-brand{gap:7px}.aix-brand-mark{width:31px;height:31px;font-size:21px}.aix-wordmark{font-size:12px;letter-spacing:.1em}.aix-wordmark>span{font-size:10px}.aix-top-actions{gap:5px}.aix-top-link{min-height:38px;padding:0 8px}.aix-top-link span{display:none}.aix-topbar .aix-icon-button{width:35px;min-height:38px}.aix-topbar .aix-desk-button{min-height:38px;padding:0 9px;font-size:12px}.aix-session-bar{padding:10px 14px;min-height:57px}.aix-session-actions{gap:5px}.aix-model-pill{max-width:145px;font-size:11px;padding:7px 8px}.aix-model-state{width:6px;height:6px}.aix-idle .aix-conversation{padding:8px 16px 8px}.aix-celestial{width:min(330px,87%);aspect-ratio:2.65}.aix-welcome-copy h2{font-size:38px}.aix-welcome-copy>p{font-size:13px}.aix-welcome-kicker{font-size:8px}.aix-hero-actions{margin:16px 0 3px}.aix-idle .aix-composer-wrap{padding:7px 12px 0}.aix-composer-wrap{padding:0 12px 10px}.aix-composer,.aix-idle .aix-composer{padding:10px;border-radius:17px}.aix-message-input,.aix-idle .aix-message-input{font-size:16px;min-height:46px}.aix-compose-tools>span{display:none}.aix-idle-footer{padding:9px 6px max(20px,env(safe-area-inset-bottom));}.aix-idle-tools{gap:1px}.aix-idle-tools button{min-width:56px;min-height:52px}.aix-conversation{padding:22px 16px;gap:24px}.aix-answer{padding-inline-start:0;font-size:14px}.aix-turn-actions{padding-inline-start:0}.aix-drawer{padding:15px 14px 24px}.aix-drawer-header{top:-15px}.aix-drawer-nav{top:65px}.aix-settings-group,.aix-catalog{padding:11px}.aix-evidence-link{flex-wrap:wrap}.aix-evidence-link input{min-width:120px}.aix-topbar .aix-top-link svg{width:18px}}
 @media(max-height:640px){.aix-idle .aix-scroll{align-items:center}.aix-celestial{display:none}.aix-welcome-copy h2{font-size:30px}.aix-hero-actions{margin:8px 0}.aix-idle-footer{padding:5px 6px 9px}.aix-idle-tools button{min-height:42px;padding:5px}.aix-idle-tools button>span{font-size:9px}}
+
+/* Compact conversation-first console. Keep the reading measure independent of device width. */
+.aix-shell{--background:#090b0d;--panel:#121519;--omega:#e6e9e8;--glow:#a4b4c1;--color-brass:var(--omega);--color-line:#292f35;background:var(--background)}
+.aix-shell.theme-teal{--omega:#82e1ce;--glow:#368b80}.aix-shell.theme-red{--omega:#e7a49b;--glow:#a74942}.aix-shell.theme-indigo{--omega:#baa9ed;--glow:#7561bc}
+.aix-topbar{height:58px;padding:0 clamp(16px,3.5vw,48px);gap:14px;background:#0c0f12;border-color:#ffffff0e}
+.aix-brand{min-width:0;gap:8px;flex:none}.aix-brand-mark{width:33px;height:33px;display:grid;place-items:center;background:none;border:0;color:var(--omega)}.aix-brand-mark svg{width:33px;height:33px}.aix-wordmark{font-size:13px;letter-spacing:.18em;white-space:nowrap;font-weight:600}.aix-wordmark>span{display:none}
+.aix-topbar .aix-session-bar{margin:0;width:auto;max-width:none;min-width:0;flex:0 1 auto;gap:10px;min-height:0;padding:0 0 0 15px;background:none;opacity:1;border:0;border-left:1px solid #292e34}
+.aix-session-title{gap:7px;padding:8px 6px;border-radius:7px}.aix-session-title>span{min-width:0}.aix-session-title strong{font-size:12px;max-width:145px;font-weight:550;letter-spacing:.01em}.aix-session-title:hover{background:#ffffff08}
+.aix-model-pill{max-width:240px;border:0;background:#1a2025;border-radius:7px;min-height:32px;padding:6px 10px;font-size:11px}.aix-model-state{width:6px;height:6px}.aix-topbar .aix-icon-button,.aix-topbar .aix-secondary,.aix-topbar .aix-top-link{min-height:36px;border:0;background:transparent;border-radius:8px;font-weight:500}.aix-topbar .aix-icon-button:hover,.aix-topbar .aix-secondary:hover,.aix-topbar .aix-top-link:hover{background:#ffffff0a}.aix-top-actions{gap:4px}
+.aix-main{background:radial-gradient(ellipse 64% 38% at 50% 0%,color-mix(in srgb,var(--glow) 5%,#090b0d),transparent 100%),#090b0d}
+.aix-scroll{scrollbar-color:#373e45 transparent}
+.aix-conversation{max-width:760px;padding:28px 24px 20px;gap:18px}
+.aix-turn{gap:6px;max-width:100%}.aix-turn-meta{gap:8px;font-size:12px;color:#c4cbd2}.aix-turn-meta strong{font-weight:550}.aix-turn-avatar{width:25px;height:25px;border:0;border-radius:50%;font-size:20px;background:transparent;color:var(--omega);text-shadow:0 0 12px color-mix(in srgb,var(--glow) 45%,transparent)}
+.aix-user-turn{max-width:83%;min-width:0;gap:0;align-self:flex-end}.aix-user-turn .aix-turn-meta{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.aix-user-turn p{border:0;background:#1b2127;padding:9px 14px;border-radius:15px 15px 4px 15px;font-size:14px;line-height:1.65;color:#e7ebef}
+.aix-agent-turn{padding:0 0 13px;border-bottom:1px solid #ffffff09}
+.aix-answer{padding:0 0 0 33px;font-size:15px;line-height:1.72;letter-spacing:.002em;color:#e0e5e9}
+.aix-answer p{margin:0 0 12px}.aix-answer p:last-child{margin-bottom:0}.aix-answer h2{font-size:1.2em;margin-top:18px}.aix-answer pre{background:#101418;border-color:#29323b}
+.aix-turn-actions{padding-inline-start:33px}.aix-turn-actions button{min-height:30px;font-size:10px;color:#929ca7}
+.aix-source-report{margin-inline-start:33px;background:#101519;border-color:#283039}.aix-thinking{padding-inline-start:33px;color:var(--omega)}
+.aix-composer-wrap{padding:8px 24px 12px;background:linear-gradient(transparent,#090b0d 20%)}
+.aix-composer,.aix-idle .aix-composer{max-width:712px;padding:9px 11px 6px;border:1px solid #333b43;background:#14191e;border-radius:17px;box-shadow:0 6px 25px #0002}
+.aix-compose-row{gap:6px;align-items:center}.aix-message-input,.aix-idle .aix-message-input{min-height:42px;max-height:155px;resize:none;padding:9px 6px;font-size:15px;line-height:1.6;field-sizing:content}
+.aix-compose-row>button:first-of-type{width:34px;min-width:34px;min-height:36px;background:transparent;color:#a9b3bd;border:0}.aix-send,.aix-send:not(:disabled):hover{min-width:35px;width:35px;height:35px;min-height:35px;border-radius:10px}.aix-send:disabled{opacity:.4}
+.aix-compose-tools{margin:2px 0 0;padding:0;gap:4px}.aix-compose-tools button{min-height:32px;padding:5px 9px;font-size:11px;color:#aab4be}.aix-compose-tools button svg{width:14px}.aix-compose-tools button[aria-pressed=true]{background:color-mix(in srgb,var(--omega) 13%,transparent);color:var(--omega)}
+.aix-compose-caption{font-size:10px;color:#78838f;margin-top:7px}
+.aix-idle .aix-scroll{align-items:center}.aix-idle .aix-conversation{max-width:760px;padding:12px 24px 8px}
+.aix-celestial{width:min(390px,85%);aspect-ratio:2.6}.aix-celestial-disc{background:radial-gradient(ellipse at 50% 0%,#1a242b,#090b0d 48%)}.aix-welcome-copy h2{font-size:clamp(36px,5vw,52px);letter-spacing:.12em;font-weight:350}.aix-welcome-copy>p{font-size:14px;letter-spacing:.02em}
+.aix-idle-footer{padding-bottom:clamp(25px,6vh,64px)}.aix-idle-tools{gap:5px}.aix-idle-tools button{min-height:46px;gap:4px}
+.aix-drawer{background:#101418}.aix-drawer-header{background:#101418}.aix-drawer-nav{background:#171d22}.aix-settings-group,.aix-catalog{background:#151a1f;border-color:#2b333a}.aix-catalog-row,.aix-evidence-record{background:#11161a;border-color:#2b333a}
+@media(max-width:650px){
+ .aix-topbar{height:auto;min-height:54px;flex-wrap:wrap;gap:0 5px;padding:8px 12px 0;justify-content:space-between}
+ .aix-topbar .aix-session-bar{order:3;width:100%;flex:1 0 100%;margin-top:5px;border-left:0;border-top:1px solid #ffffff0b;padding:5px 0;justify-content:space-between}
+ .aix-top-spacer{flex:1}.aix-top-actions{gap:2px}.aix-topbar .aix-desk-button{font-size:12px}.aix-brand-mark{width:29px;height:29px}.aix-brand-mark svg{width:29px;height:29px}
+ .aix-model-pill{max-width:220px}.aix-session-title strong{max-width:120px}
+ .aix-conversation{padding:19px 16px 14px;gap:16px}.aix-answer,.aix-turn-actions,.aix-thinking{padding-inline-start:0}.aix-answer{font-size:14px;line-height:1.7}.aix-source-report{margin-inline-start:0}
+ .aix-composer-wrap,.aix-idle .aix-composer-wrap{padding:5px 12px 9px}.aix-composer,.aix-idle .aix-composer{border-radius:15px;padding:7px 8px 5px}.aix-message-input,.aix-idle .aix-message-input{font-size:16px;min-height:40px}
+ .aix-idle .aix-conversation{padding:8px 16px}.aix-idle-footer{padding:6px 0 16px}.aix-celestial{width:min(300px,80%)}.aix-welcome-copy h2{font-size:40px}
+}
+@media(max-height:560px){.aix-idle .aix-celestial{display:none}.aix-idle-footer{padding:3px 0 7px}.aix-idle-tools button{min-height:36px}.aix-welcome-copy h2{font-size:29px}}

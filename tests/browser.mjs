@@ -19,7 +19,7 @@ function pdfFixture(){
 }
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAAPklEQVR4nO3OMQHAIADAMEDh5CARWfv39GRHoiDz2Wf8ybod+BIqQkWoCBWhIlSEilARKkJFqAgVoSJUhMoLpkoB0K4MVMYAAAAASUVORK5CYII=','base64');
 try{
- for(const [name,width,height] of [['desktop',1440,900],['mobile',390,844]]){
+ for(const [name,width,height] of [['desktop',1440,900],['tablet',820,1180],['mobile',390,844]]){
   const ctx=await browser.newContext({viewport:{width,height},acceptDownloads:true});const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route(/https:\/\/(openrouter\.ai|api\.nano-gpt\.com|integrate\.api\.nvidia\.com|api\.openai\.com|api\.anthropic\.com)\/.*\/models(?:\?.*)?$/,async route=>{
    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
@@ -107,6 +107,9 @@ try{
   await page.getByRole('heading',{name:'Evidence summary'}).waitFor();await page.locator('.aix-answer table').waitFor();assert.match(await page.locator('.aix-answer pre').innerText(),/verified/);assert.equal(await page.locator('.aix-answer img').count(),0);assert.equal(await page.locator('.aix-agent-turn').count(),1);assert.equal(await page.getByRole('button',{name:'Copy response'}).count(),1);await ctx.grantPermissions(['clipboard-read','clipboard-write']);await page.getByRole('button',{name:'Copy response'}).click();assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Primary verified response/);await page.getByText('Research sources and retrieval status',{exact:true}).click();await page.getByRole('link',{name:'https://example.com/test'}).waitFor();
   await page.getByText(/Run receipt · parallel/).click();await page.getByRole('button',{name:'Verify digest'}).click();await page.getByText('Digest matches',{exact:true}).waitFor();
   await page.screenshot({path:'browser-evidence/'+name+'-session.png'});
+  assert(await page.evaluate(()=>{const r=document.querySelector('.aix-conversation').getBoundingClientRect();return r.width<=760&&r.left>=0}));
+  assert(await page.evaluate(()=>{const r=document.querySelector('.aix-composer').getBoundingClientRect();return r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth}));
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.reload();await page.getByText(/Primary verified response/).waitFor();await page.getByRole('button',{name:'Desk',exact:true}).click();await page.getByRole('button',{name:'Model',exact:true}).click();assert.equal(await page.locator('#key').inputValue(),'');assert.equal(await page.locator('.aix-profile').getByLabel('API key',{exact:true}).inputValue(),'');assert.equal(await page.getByLabel('Tavily API key',{exact:true}).inputValue(),'');await page.getByRole('button',{name:'Memory',exact:true}).click();await page.getByText('Primary memory entry',{exact:true}).waitFor();await page.getByText('ledger.json',{exact:true}).waitFor();assert.equal(await page.locator('.aix-evidence-record').count(),7);
   await page.getByRole('button',{name:'Remove evidence private.md',exact:true}).click();await page.getByText('Evidence removed.',{exact:true}).waitFor();assert.equal(await page.locator('.aix-evidence-record').count(),6);
   await page.getByRole('button',{name:'Agent',exact:true}).click();await page.getByRole('button',{name:'New agent',exact:true}).click();await page.getByRole('button',{name:'Memory',exact:true}).click();await page.getByText('0/50',{exact:true}).waitFor();assert.equal(await page.locator('.aix-evidence-record').count(),0);assert.deepEqual(errors,[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
