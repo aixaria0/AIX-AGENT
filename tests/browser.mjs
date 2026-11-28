@@ -17,7 +17,7 @@ function pdfFixture(){
  let data='%PDF-1.4\n';const offsets=[0];for(let i=0;i<objects.length;i++){offsets.push(data.length);data+=(i+1)+' 0 obj\n'+objects[i]+'\nendobj\n'}
  const start=data.length;data+='xref\n0 6\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n';return Buffer.from(data);
 }
-const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWZ0AAAAASUVORK5CYII=','base64');
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAAPklEQVR4nO3OMQHAIADAMEDh5CARWfv39GRHoiDz2Wf8ybod+BIqQkWoCBWhIlSEilARKkJFqAgVoSJUhMoLpkoB0K4MVMYAAAAASUVORK5CYII=','base64');
 try{
  for(const [name,width,height] of [['desktop',1440,900],['mobile',390,844]]){
   const ctx=await browser.newContext({viewport:{width,height},acceptDownloads:true});const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -57,7 +57,7 @@ try{
    {name:'document.pdf',mimeType:'application/pdf',buffer:pdfFixture()},
    {name:'image.png',mimeType:'image/png',buffer:png}
   ]);
-  await page.getByAltText('image.png',{exact:true}).waitFor({timeout:20000});await page.getByText(/document\.pdf · /).waitFor();
+  try{await page.getByAltText('image.png',{exact:true}).waitFor({timeout:20000});await page.getByText(/document\.pdf · /).waitFor({timeout:15000})}catch(e){console.error('Attachment diagnostics:',await page.locator('.aix-composer').innerText());await page.screenshot({path:'browser-evidence/'+name+'-attachment-failure.png'});throw e}
   await page.getByLabel('Message',{exact:true}).fill('Review these sources.');await page.getByRole('button',{name:'Send',exact:true}).click();await page.getByText(/Primary verified response/).waitFor({timeout:25000});await page.getByText(/Secondary verified response/).waitFor();
   assert.equal(primary,1);assert.equal(secondary,1);assert.equal(searches,5);await page.getByText('Research sources and retrieval status',{exact:true}).click();await page.getByRole('link',{name:'https://example.com/test'}).waitFor();
   await page.screenshot({path:'browser-evidence/'+name+'-session.png'});
