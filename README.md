@@ -1,64 +1,83 @@
 # AIX Agent
 
-**A portable, local-first cognitive workspace.** Compose specialized agents, connect a model of your choice, and turn conversations into structured records of decisions, questions and concepts.
+**A minimal, local-first workspace for multi-model intelligence.** Use your own model connections, collaborate across agents, analyze files and images, and turn conversations into a structured record.
 
-[Launch the workspace](https://sunaria.si/AIX-AGENT/) · [Source code](https://github.com/aixaria0/AIX-AGENT)
+[Launch AIX Agent](https://sunaria.si/AIX-AGENT/) · [Source](https://github.com/aixaria0/AIX-AGENT) · [CI](https://github.com/aixaria0/AIX-AGENT/actions)
 
 Maintained by **AixAria**.
 
-## What it does
-
-| Capability | Implementation |
-| --- | --- |
-| Agent composition | Up to eight independent agent profiles; role, instructions, playbook and response intensity |
-| Model portability | OpenAI-compatible HTTPS endpoints; loopback Ollama or LM Studio when browser policy allows |
-| Bench | Ask up to two other configured agents for input before the primary response; all use the selected model connection |
-| Structured memory | Per-agent conversation, editable decision/question/note ledger, concepts and relations |
-| Deterministic utilities | Arithmetic without eval, time zones, unit conversion and JSON outline; usable without an API key |
-| Attachments | Local text extraction for plain text, code, JSON, Markdown, simple text PDFs and DOCX; images for compatible hosted models |
-| Sources | Browser-readable HTTPS links and optional Wikipedia search; failures are surfaced explicitly |
-| Portability | Copy the standing prompt, agent JSON and curl template; generate optional QuantumOS room peer commands |
-
 ## Quick start
 
-1. Open the workspace and select **Desk**.
-2. Choose a provider, confirm its base URL and model ID, then enter your own API key if required.
-3. Configure a role and optional playbook. Close the panel and send a message.
-4. Try a keyless command such as **calc: (12+8)*1.5**, **units: 10 km to mi**, **time: UTC**, or **json: {"status":"ok"}**.
-5. Enable Bench after creating additional agents. Inspect the ledger and concept relationships in the workspace.
-6. Export your agent configuration when moving to another compatible runtime.
+1. Open the workspace and click **Connect models** or the model selector.
+2. Pick a provider, enter its key, and select or enter a model ID. **Discover models** attempts to retrieve the provider's available model IDs. Manual IDs remain supported if discovery is blocked.
+3. To compare models concurrently, open **Desk → Model → Add model**. Choose an independent provider, endpoint, model ID and API key. Enable **Include in parallel**. Repeat as needed.
+4. Use the attachment button, drag-and-drop, or paste an image into the message. Enable vision for compatible models. Enable **Search** to include research results and optionally supply a Tavily key for general web results.
+5. Send a message. Each enabled model receives its own request and returns a labeled answer. The first successful model in configured order updates the current agent's memory. A failed model does not cancel the others.
+6. Use **Desk → Agent** for roles and playbooks; **Memory** for decisions, concepts and relationships; **Export** for portable agent files and QuantumOS room commands.
 
-Provider presets are starting points, not guarantees of service or current model availability. The browser must be permitted by the provider's CORS policy. A local model must allow the origin of the page; HTTPS and browser local-network access restrictions may also apply. No hosted model or API credits are included.
+Try without a model key: calc: (12+8)*1.5, units: 10 km to mi, time: UTC, or json: {"status":"ok"}.
 
-## Architecture
+## Model gateway
 
-- **UI:** Responsive three-pane workspace with agent navigation, conversation, and live context inspector; React, TypeScript, Tailwind CSS, Vite.
-- **Protocol:** a role-specific prompt and structured JSON reply containing speech, tool requests, ledger changes, concepts and links.
-- **Runtime:** browser-side model requests and a bounded second tool pass; no shared server credentials, no mandatory backend.
-- **Storage:** browser-local agent profiles, limited conversation history, ledger and concept graph. API keys live only in memory and are cleared on reload or endpoint change.
-- **Sources:** explicit URL retrieval and optional Wikipedia search; no unrestricted web crawler or server-side proxy.
-- **QuantumOS:** optional generated commands for a separate peer process; the site does not automatically join rooms or deploy agents.
+| Protocol | Presets / capabilities |
+| --- | --- |
+| OpenAI-compatible Chat Completions | OpenAI, DeepSeek, OpenRouter, Groq, Mistral, Together, custom HTTPS endpoints |
+| Native Gemini | Google Gemini generateContent with image parts |
+| Native Anthropic | Anthropic Messages with image blocks |
+| Local compatible | Ollama and LM Studio on loopback, no API key required when the local server permits it |
 
-## Run locally
+A primary model plus up to eight additional independent profiles can be configured. Parallel requests are issued concurrently; results are independent rather than a fabricated consensus. The optional Agent Bench consults up to two configured agents before the main model requests. Each provider may charge separately. Model IDs and capabilities depend on the provider account, so presets are editable. The vision switch controls whether a profile receives image input; unsupported profiles return an explicit failure for image turns.
 
-Requires Node.js 22.13 or newer.
+GitHub Pages hosts a static client, not an API proxy. HTTPS providers must support browser CORS. Some direct APIs do not permit the website origin. For such providers, use a separately configured compatible gateway or local endpoint, or a provider that supports browser requests. Loopback servers must permit the page origin and browser local-network policies may apply. No bundled API credits, shared provider account, or automatic server deployment are provided.
+
+## Search and evidence
+
+- Explicit public HTTPS URLs are fetched when readable by the browser.
+- Search queries use Wikipedia, Crossref (scholarly metadata), OpenAlex (scholarly metadata), and GitHub repository search.
+- Optional Tavily API key adds general web search.
+- The source report displays returned snippets, URLs and per-service failures; search results are not automatically full-text evidence.
+- Search is opt-in. Provider rate limits, account requirements, CORS and network availability apply.
+
+## File and image intake
+
+| Input | Handling |
+| --- | --- |
+| JSON, JSONL, Markdown, TXT, CSV, TSV, XML, HTML, YAML, TOML, logs, source code and other readable text | Local decoding, UTF-8 and common UTF-16 |
+| PDF | PDF.js text extraction, page labels; up to 100 pages |
+| DOCX | Paragraph text, headers and related XML |
+| XLSX | Sheet cells, shared strings, cached values, formula text |
+| PPTX | Slide and note text |
+| ODT / ODS / ODP | Best-effort OpenDocument XML text |
+| ZIP | Bounded extraction of recognized text/source members; no execution or filesystem extraction |
+| RTF | Best-effort plain text |
+| PNG, JPEG, WebP, GIF, and other browser-decodable images | Local preview and image downscaling; transmitted to enabled vision-capable profiles |
+
+Up to eight attachments per turn, 20 MB per file, a bounded 96,000-character text context, and images downscaled to a maximum dimension of 1600 pixels. Oversize or unreadable files are reported; text truncation is labeled. Image animations are flattened. Old binary Office formats, arbitrary binaries, encrypted files, audio/video transcription, OCR for scanned PDFs and unsupported image codecs are not guaranteed or implemented. Convert these to supported formats or attach page images.
+
+## Architecture and privacy
+
+- React, TypeScript, Vite, Tailwind CSS, PDF.js.
+- Minimal conversation surface; model, agent, memory and portability controls appear only when opened.
+- Configurable agent roles, playbooks, deterministic tools, bounded tool follow-up, multi-model fan-out, labeled results and a per-agent ledger/concept graph.
+- Credentials remain in browser memory and disappear after reload. Profile metadata and bounded conversation history persist locally. Keys are reset when an endpoint changes.
+- The current message, attachments and agent context are transmitted to the enabled model endpoints. When Search is enabled, the text query is transmitted to the configured indexes. A public link may be fetched even with Search disabled.
+- Browser storage is origin-scoped; other pages on the same domain share that origin. Use a separate trusted local origin for confidential data. Never treat a public web app or its browser storage as a secrets vault.
+- Attachments and retrieved sources are untrusted evidence, not execution instructions. No uploaded script is executed.
+- QuantumOS commands are generated for a separate runtime; no automatic room joining or scheduled autonomous execution.
+
+## Development
+
+Requires Node.js 22.13+.
 
     npm ci
     npm test
     npm run dev
     npm run build
-    npm run preview
+    npx playwright install chromium
+    node tests/browser.mjs
 
-The production bundle is written to dist/. Relative asset paths support hosting under a project subdirectory. GitHub Actions runs unit tests, type-checking, a production build, and Chromium smoke tests at desktop and mobile viewport sizes before publishing. Model calls in browser tests use a mock response, not paid credentials.
-
-## Privacy and operational limits
-
-Messages, attachments and agent instructions are transmitted to the endpoint you choose. Search queries are sent to Wikipedia when enabled. Public links are fetched without cookies; many sites prohibit browser cross-origin requests. Attachments are bounded and PDF extraction is best effort, not OCR. Local model connections currently send text only. Hosted image analysis requires model support.
-
-Conversation and agent records are stored in browser storage, which is shared at the origin level with other pages on the same domain. Do not treat this public website as a confidential data vault. Use an isolated local origin for sensitive work. Clear browser site data to delete persisted workspace records. Room capabilities and generated room commands should be treated as secrets. Model-generated records are suggestions, not independently verified facts.
-
-This application makes model calls on demand; it is not an unattended agent scheduler. Provider billing, availability, CORS and model output quality are external constraints.
+Production assets are built into dist/. CI gates Pages deployment on unit tests, TypeScript, the production build, and real Chromium tests at desktop and mobile viewport sizes. External API traffic in tests is intercepted by fixtures: no real keys or paid provider calls are used. Browser screenshots are uploaded as CI artifacts.
 
 ## License
 
-MIT for the project code that the maintainer has rights to license. Third-party dependencies retain their respective licenses. No third-party service branding or bundled platform scaffolding is included.
+MIT for project code the maintainer has rights to license. Dependencies retain their respective licenses.

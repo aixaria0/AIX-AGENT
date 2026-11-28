@@ -22,10 +22,10 @@ export async function postChat(input: {
   const model = input.model.trim();
   if (!model || !/^[A-Za-z0-9._:@/-]+$/.test(model)) return { ok: false, error: "That model id is not usable." };
 
+  const reasoning = /^(?:gpt-5(?:[.-]|$)|o[134](?:[.-]|$))/i.test(model);
   const body = {
     model,
-    temperature: Math.min(1.2, Math.max(0, input.temperature)),
-    max_tokens: input.maxTokens ?? MAX_TOKENS,
+    ...(reasoning ? {max_completion_tokens: input.maxTokens ?? MAX_TOKENS} : {temperature: Math.min(1.2, Math.max(0, input.temperature)),max_tokens: input.maxTokens ?? MAX_TOKENS}),
     messages: input.messages,
   };
 
@@ -35,7 +35,7 @@ export async function postChat(input: {
       method: "POST",
       redirect: "error",
       credentials: "omit",
-      signal: AbortSignal.timeout(40000),
+      signal: AbortSignal.timeout(60000),
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${input.apiKey.trim()}`,
@@ -49,9 +49,9 @@ export async function postChat(input: {
     return { ok: false, error: "The endpoint tried to redirect. That is refused." };
   }
   if (!response.ok) {
-    const detail = redact(await response.text().catch(() => "")).slice(0, 180);
-    if (response.status === 400 && /max_tokens|max_completion_tokens/i.test(detail)) {
-      return postChatWith(url, input.apiKey, { ...body, max_tokens: undefined, max_completion_tokens: body.max_tokens });
+    const detail = redact(await response.text().catch(() => "")).replaceAll(input.apiKey, "[redacted]").slice(0, 180);
+    if (response.status === 400 && /max_tokens|max_completion_tokens|temperature/i.test(detail)) {
+      return postChatWith(url, input.apiKey, { ...body, temperature: undefined, max_tokens: undefined, max_completion_tokens: input.maxTokens ?? MAX_TOKENS });
     }
     return { ok: false, error: `The endpoint returned ${response.status}${detail ? `: ${detail}` : "."}` };
   }
@@ -69,7 +69,7 @@ async function postChatWith(
       method: "POST",
       redirect: "error",
       credentials: "omit",
-      signal: AbortSignal.timeout(40000),
+      signal: AbortSignal.timeout(60000),
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey.trim()}`,
@@ -80,7 +80,7 @@ async function postChatWith(
     return { ok: false, error: "The endpoint did not answer. Check CORS, connectivity and the base URL." };
   }
   if (!response.ok) {
-    const detail = redact(await response.text().catch(() => "")).slice(0, 180);
+    const detail = redact(await response.text().catch(() => "")).replaceAll(apiKey, "[redacted]").slice(0, 180);
     return { ok: false, error: `The endpoint returned ${response.status}${detail ? `: ${detail}` : "."}` };
   }
   return readContent(response);

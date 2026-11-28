@@ -44,3 +44,28 @@ describe("readUpload", () => {
     assert.equal("text" in read && read.text.includes("From the document"), true);
   });
 });
+
+function storedEntries(entries:Record<string,string>){
+  const parts=Object.entries(entries).map(([name,value])=>{
+    const n=utf8(name),v=utf8(value);const p=new Uint8Array(30+n.length+v.length);const d=new DataView(p.buffer);
+    d.setUint32(0,0x04034b50,true);d.setUint32(18,v.length,true);d.setUint32(22,v.length,true);d.setUint16(26,n.length,true);
+    p.set(n,30);p.set(v,30+n.length);return p;
+  });
+  const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let at=0;for(const p of parts){out.set(p,at);at+=p.length}return out;
+}
+it("extracts spreadsheet cells, shared strings and formulas",async()=>{
+ const r=await readUpload("book.xlsx",storedEntries({"xl/sharedStrings.xml":"<sst><si><t>Revenue</t></si></sst>","xl/worksheets/sheet1.xml":'<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1"><f>1+2</f><v>3</v></c></row></sheetData></worksheet>'}));
+ assert("text" in r);assert.match(r.text,/A1=Revenue/);assert.match(r.text,/B1=3 \[formula: 1\+2\]/);
+});
+it("extracts slides and text members in source archives",async()=>{
+ const slides=await readUpload("slides.pptx",storedEntries({"ppt/slides/slide1.xml":"<p:sld><a:t>Slide evidence</a:t></p:sld>"}));
+ const archive=await readUpload("project.zip",storedEntries({"src/main.rs":"fn main() {}","README.md":"# Example"}));
+ assert("text" in slides);assert.match(slides.text,/Slide evidence/);
+ assert("text" in archive);assert.match(archive.text,/fn main/);assert.match(archive.text,/# Example/);
+});
+it("reads CSV, YAML, XML, logs and flags unsupported binary content",async()=>{
+ for(const name of ["table.csv","config.yaml","data.xml","notes.txt","service.log","script.py"]){
+  const r=await readUpload(name,utf8("sample content"));assert("text" in r);assert.equal(r.text,"sample content");
+ }
+ const binary=await readUpload("unknown.bin",new Uint8Array(100).fill(1));assert("error" in binary);
+});
