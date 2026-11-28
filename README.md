@@ -1,10 +1,24 @@
 # AIX Agent
 
-**A minimal, local-first workspace for multi-model intelligence.** Use your own model connections, collaborate across agents, analyze files and images, and turn conversations into a structured record.
+**A web-first workspace for multi-model intelligence and Quantum OS room-agent portability.** Use your own model connections, collaborate across agents, analyze files and images, and turn conversations into a structured record.
 
 [Launch AIX Agent](https://sunaria.si/AIX-AGENT/) · [Source](https://github.com/aixaria0/AIX-AGENT) · [CI](https://github.com/aixaria0/AIX-AGENT/actions)
 
-Maintained by **AixAria**.
+Created and maintained by **[AixAria](https://github.com/aixaria0)**. Copyright © 2026 AixAria.
+
+## Quantum OS Room — agent portability
+
+AIX Agent provides a browser-based workspace for designing configurable agents and preparing them for use in [Quantum OS Rooms](https://rhovision-org.github.io/quantum-os/), part of the [RhoVision Quantum OS project](https://github.com/rhovision-org/quantum-os).
+
+- Open a Quantum OS room and copy its room capability link.
+- In AIX Agent, configure the agent's role, name and instructions.
+- Open **Desk → Export**, then the Quantum OS room section, and paste the room link.
+- Generate the supported terminal commands or deployment instructions for the separate Quantum OS room-agent runtime.
+- Run the generated commands in your own authorized environment; verify the actual room join in the runtime logs.
+
+AIX Agent does not automatically join rooms or host their agents. Room capabilities and API credentials must be kept private. The Quantum OS runtime remains a separate RhoVision project with its own licensing and requirements.
+
+[Open Quantum OS Rooms](https://rhovision-org.github.io/quantum-os/) · [Quantum OS source](https://github.com/rhovision-org/quantum-os)
 
 ## Quick start
 
@@ -76,11 +90,15 @@ Requires Node.js 22.13+.
     npx playwright install chromium
     node tests/browser.mjs
 
-Production assets are built into dist/. CI gates Pages deployment on unit tests, TypeScript, the production build, and real Chromium tests at desktop and mobile viewport sizes. External API traffic in tests is intercepted by fixtures: no real keys or paid provider calls are used. Browser screenshots are uploaded as CI artifacts.
+Production assets are built into dist/. CI gates Pages deployment on unit tests, TypeScript, the production build, and real Chromium tests at desktop, portrait tablet and mobile viewport sizes. External API traffic in tests is intercepted by fixtures: no real keys or paid provider calls are used. Browser screenshots are uploaded as CI artifacts.
 
 ## License
 
-MIT for project code the maintainer has rights to license. Dependencies retain their respective licenses.
+**PolyForm Noncommercial License 1.0.0** for the current distribution of project material that AixAria has the right to license. The source is publicly viewable and noncommercial use, modification and redistribution are permitted under the license conditions. Commercial uses outside those terms require separate permission from the rights holder. This is a source-available license, not an OSI-approved open-source license.
+
+Copyright © 2026 AixAria. Preserve the required notices and license terms when redistributing covered material. Contact [AixAria](https://github.com/aixaria0) for commercial licensing.
+
+Previously published MIT versions retain their existing permissions; this change does not revoke them. Third-party libraries, data, Quantum OS and other upstream materials remain subject to their own terms. See [LICENSE](LICENSE), [NOTICE](NOTICE), [legacy MIT terms](licenses/MIT-legacy.txt) and [third-party notices](public/legal/THIRD-PARTY-NOTICES.txt).
 
 ## AIX Omega visual system and model catalog
 
