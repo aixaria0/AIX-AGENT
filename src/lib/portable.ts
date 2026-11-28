@@ -352,7 +352,8 @@ export function isDirectBase(base: string): boolean {
 }
 
 export function curlExport(agent: AgentDraft, base: string, model: string): string {
-  const root = (base.trim() || "https://api.example/v1").replace(/\/+$/, "");
+  const raw = base.trim() || "https://api.example/v1";
+  const root = chatCompletionsUrl(raw) ?? (isDirectBase(raw) ? raw.replace(/\/+$/, "").replace(/(?:\/chat\/completions)?$/, "/chat/completions") : "https://api.example/v1/chat/completions");
   const payload = {
     model: model.trim() || "your-model",
     temperature: 0.6,
@@ -363,7 +364,7 @@ export function curlExport(agent: AgentDraft, base: string, model: string): stri
     ],
   };
   return [
-    `curl ${root}/chat/completions \\`,
+    `curl ${shellSingle(root)} \\`,
     `  -H "Authorization: Bearer $API_KEY" \\`,
     `  -H "Content-Type: application/json" \\`,
     `  -d ${shellSingle(JSON.stringify(payload))}`,

@@ -49,7 +49,7 @@ Requires Node.js 22.13 or newer.
     npm run build
     npm run preview
 
-The production bundle is written to dist/. Relative asset paths support hosting under a project subdirectory. GitHub Actions runs tests and type-checking before building and publishing to Pages.
+The production bundle is written to dist/. Relative asset paths support hosting under a project subdirectory. GitHub Actions runs unit tests, type-checking, a production build, and Chromium smoke tests at desktop and mobile viewport sizes before publishing. Model calls in browser tests use a mock response, not paid credentials.
 
 ## Privacy and operational limits
 
