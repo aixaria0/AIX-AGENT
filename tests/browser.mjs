@@ -30,6 +30,11 @@ try {
     await page.goto(url);
     await page.getByText('Intelligence, on your terms.',{exact:true}).waitFor();
     await page.screenshot({path:'browser-evidence/'+name+'-home.png'});
+    assert.equal(await page.getByRole('complementary',{name:'Agent navigation'}).isVisible(),name==='desktop');
+    assert.equal(await page.getByRole('complementary',{name:'Live context'}).isVisible(),name==='desktop');
+    assert.equal(await page.getByRole('button',{name:'Open context'}).isVisible(),name==='mobile');
+    await page.getByRole('button',{name:'Try without a key'}).click();
+    assert.equal(await page.getByLabel('Message',{exact:true}).inputValue(),'calc: (12+8)*1.5');
     await page.getByLabel('Message',{exact:true}).fill('calc: (12+8)*1.5');
     await page.getByRole('button',{name:'Send',exact:true}).click();
     await page.getByText('30',{exact:true}).waitFor();
@@ -57,6 +62,8 @@ try {
     await page.getByLabel('Message',{exact:true}).fill('Review the design.');
     await page.getByRole('button',{name:'Send',exact:true}).click();
     await page.getByText('Verified mock reply',{exact:true}).waitFor({timeout:15000});
+    if(name==='desktop') await page.getByRole('complementary',{name:'Live context'}).getByText('Mock provider answered',{exact:true}).waitFor();
+    await page.screenshot({path:'browser-evidence/'+name+'-session.png'});
     await page.reload();
     await page.getByText('Verified mock reply',{exact:true}).waitFor();
     await page.getByRole('button',{name:'Desk',exact:true}).click();

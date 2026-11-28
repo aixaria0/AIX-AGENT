@@ -32,7 +32,7 @@ Provider presets are starting points, not guarantees of service or current model
 
 ## Architecture
 
-- **UI:** React, TypeScript, Tailwind CSS, Vite.
+- **UI:** Responsive three-pane workspace with agent navigation, conversation, and live context inspector; React, TypeScript, Tailwind CSS, Vite.
 - **Protocol:** a role-specific prompt and structured JSON reply containing speech, tool requests, ledger changes, concepts and links.
 - **Runtime:** browser-side model requests and a bounded second tool pass; no shared server credentials, no mandatory backend.
 - **Storage:** browser-local agent profiles, limited conversation history, ledger and concept graph. API keys live only in memory and are cleared on reload or endpoint change.

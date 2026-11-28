@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, Eye, Hand, MessagesSquare, Paperclip, Plus, ScrollText, Shield, Trash2 } from "lucide-react";
+import { Activity, ArrowDownToLine, ArrowRight, BookOpen, BrainCircuit, Check, ChevronDown, ChevronRight, CircleDot, Command, Copy, Cpu, Eye, Globe2, Hand, Layers3, MessagesSquare, Network, Paperclip, Plus, ScrollText, Settings2, Shield, Sparkles, Terminal, Trash2, X } from "lucide-react";
 import { completeAgent, openSources } from "@/lib/agent-chat";
 import { directComplete } from "@/lib/direct-chat";
 import { runNeeds, soloTool } from "@/lib/tools";
@@ -62,6 +62,10 @@ export function Desk() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [deskOpen, setDeskOpen] = useState(false);
+  const [deskTarget, setDeskTarget] = useState("agent-config");
+  function openDesk(target = "agent-config") { setDeskTarget(target); setDeskOpen(true); }
+  useEffect(() => { if (deskOpen) document.getElementById(deskTarget)?.scrollIntoView({block:"start"}); }, [deskOpen, deskTarget]);
+  useEffect(() => { if (!deskOpen) return; const close = (e: KeyboardEvent) => { if(e.key === "Escape") setDeskOpen(false); }; window.addEventListener("keydown",close); return () => window.removeEventListener("keydown",close); }, [deskOpen]);
   const [touched, setTouched] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -114,7 +118,7 @@ export function Desk() {
   useEffect(() => {
     const node = scroller.current;
     if (!node) return;
-    node.scrollTop = node.scrollHeight;
+    node.scrollTop = thread?.messages.length ? node.scrollHeight : 0;
   }, [thread, busy]);
 
   function patchStore(partial: Partial<DeskStore>) {
@@ -228,7 +232,7 @@ export function Desk() {
     }
     if (store.link === "yours" && !isDirectBase(store.baseUrl) && !key.trim()) {
       setError("Add an API key in Desk. A local model may not need one.");
-      setDeskOpen(true);
+      openDesk("model-config");
       return;
     }
     setError(null);
@@ -332,7 +336,7 @@ export function Desk() {
       agents: [...store.agents, next],
       threads: { ...store.threads, [next.id]: { messages: [], ledger: [], concepts: [], relations: [] } },
     });
-    setDeskOpen(true);
+    openDesk("agent-config");
   }
 
   function removeAgent(id: string) {
@@ -351,66 +355,54 @@ export function Desk() {
   const prompts = ["calc: (12+8)*1.5", ...starters(agent.stance).slice(0, 2)];
 
   return (
-    <div className="aix-shell flex h-dvh flex-col bg-bg text-fg">
-      <header className="aix-header flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <Mark />
-          <div className="min-w-0">
-            <h1 className="text-xs font-medium tracking-widest text-brass uppercase">AIX Agent</h1>
-            <p className="truncate text-sm">{name}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button type="button" disabled={busy} onClick={() => setThread([], thread.ledger, { concepts: [], relations: [] })} className="min-h-11 px-2 text-sm text-muted">
-            New
-          </button>
-          <button
-            type="button"
-            aria-expanded={deskOpen}
-            disabled={busy} onClick={() => setDeskOpen(true)}
-            className="min-h-11 rounded-lg border border-brass px-3 text-sm text-brass"
-          >
-            Desk
-          </button>
+    <div className="aix-shell">
+      <header className="aix-topbar">
+        <div className="aix-brand"><Mark/><div><h1>AIX<span> / </span>AGENT</h1><span>COGNITIVE WORKSPACE</span></div></div>
+        <div className="aix-breadcrumb"><Layers3 size={15}/> Workspace <ChevronRight size={13}/> <strong>{name}</strong></div>
+        <div className="aix-top-actions">
+          <span className="aix-local"><i/> Local workspace</span>
+          <button type="button" disabled={busy} onClick={() => setThread([], thread.ledger, { concepts: [], relations: [] })} className="aix-icon-button" aria-label="New" title="New conversation"><Plus size={19}/></button>
+          <button type="button" aria-expanded={deskOpen} disabled={busy} onClick={() => openDesk()} className="aix-primary aix-desk-button"><Settings2 size={16}/> Desk</button>
         </div>
       </header>
-
-      <div ref={scroller} className="desk-scroll min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
+      <div className="aix-layout">
+        <aside className="aix-sidebar" aria-label="Agent navigation">
+          <div className="aix-sidebar-head"><span>WORKSPACE</span><span className="aix-small-counter">01</span></div>
+          <div className="aix-current"><div className="aix-nav-icon"><Command size={18}/></div><div><strong>Personal workspace</strong><small>On this device</small></div></div>
+          <nav className="aix-nav">
+            <button className="aix-nav-active" type="button" onClick={()=>{setDeskOpen(false);scroller.current?.scrollTo({top:0});}}><MessagesSquare size={18}/> Conversation</button>
+            <button type="button" disabled={busy} onClick={()=>openDesk("agent-config")}><Network size={18}/> Agent studio</button>
+            <button type="button" disabled={busy} onClick={()=>openDesk("model-config")}><Cpu size={18}/> Model gateway</button>
+            <button type="button" disabled={busy} onClick={()=>openDesk("memory-config")}><ScrollText size={18}/> Decision ledger</button>
+            <button type="button" disabled={busy} onClick={()=>openDesk("export-config")}><ArrowDownToLine size={18}/> Portability</button>
+          </nav>
+          <div className="aix-sidebar-head aix-agent-head"><span>YOUR AGENTS</span><span className="aix-small-counter">{store.agents.length}/8</span></div>
+          <div className="aix-agent-list">
+            {store.agents.map(item=>{ const Glyph=ICONS[item.stance]; return <button key={item.id} disabled={busy} type="button" aria-pressed={item.id===agent.id} className={"aix-agent-row "+(item.id===agent.id?"selected":"")} onClick={()=>{patchStore({currentId:item.id});setTouched(false);}}><span className="aix-agent-avatar"><Glyph size={17}/></span><span><strong>{item.name.trim()||stanceOf(item.stance).label}</strong><small>{stanceOf(item.stance).label}</small></span>{item.id===agent.id?<i className="aix-active-dot"/>:null}</button>})}
+            <button className="aix-add-agent" type="button" disabled={busy||store.agents.length>=8} onClick={addAgent}><Plus size={17}/> Create agent</button>
+          </div>
+          <div className="aix-sidebar-bottom"><div className="aix-privacy"><Shield size={17}/><span><strong>Local-first by design</strong><small>Keys remain in memory.</small></span></div><a href="https://github.com/aixaria0/AIX-AGENT" target="_blank" rel="noreferrer"><BookOpen size={16}/> Documentation <ChevronRight size={14}/></a><span className="aix-version">AIX SYSTEMS <b>V1.1</b></span></div>
+        </aside>
+        <main className="aix-main">
+          <div className="aix-session-bar"><div className="aix-session-title"><span className="aix-agent-avatar"><Sparkles size={18}/></span><div><strong>{name}</strong><small>{stanceOf(agent.stance).label} · {agent.playbook==="none"?"General reasoning":agent.playbook}</small></div></div><div className="aix-session-actions"><button type="button" disabled={busy} onClick={()=>openDesk("model-config")} className="aix-model-pill"><Cpu size={14}/><span>{store.model||"Select model"}</span><ChevronDown size={13}/></button><button type="button" disabled={busy} onClick={()=>openDesk("memory-config")} className="aix-mobile-context aix-icon-button" aria-label="Open context"><BrainCircuit size={19}/></button></div></div>
+      <div ref={scroller} className="aix-scroll desk-scroll">
+        <div className="aix-conversation">
           {thread.messages.length === 0 ? (
-            <div className="aix-welcome pt-8">
-              <p className="aix-kicker">AIX / COGNITIVE WORKSPACE</p><p className="aix-headline">Intelligence, on your terms.</p><p className="aix-status">LOCAL-FIRST • BRING YOUR OWN MODEL</p>
-              <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
-                Compose agents, connect your own models, build a living record of decisions and concepts. Exact tools run locally — no key required.
-              </p>
-              <div className="mt-6 flex flex-col gap-2">
-                {prompts.map((line) => (
-                  <button
-                    key={line}
-                    type="button"
-                    onClick={() => setDraft(line)}
-                    className="min-h-11 rounded-lg border border-line px-3 text-left text-sm"
-                  >
-                    {line}
-                  </button>
-                ))}
-              </div>
+            <div className="aix-welcome">
+              <div className="aix-hero-visual" aria-hidden="true"><svg viewBox="0 0 440 220" fill="none"><defs><radialGradient id="core"><stop stopColor="#a6a5ff" stopOpacity=".28"/><stop offset="1" stopColor="#8276ee" stopOpacity="0"/></radialGradient><linearGradient id="orbit"><stop stopColor="#6e6f9c" stopOpacity=".15"/><stop offset=".5" stopColor="#aaa5ff" stopOpacity=".8"/><stop offset="1" stopColor="#6e6f9c" stopOpacity=".1"/></linearGradient></defs><circle cx="220" cy="110" r="105" fill="url(#core)"/><g stroke="url(#orbit)"><ellipse cx="220" cy="110" rx="170" ry="45" transform="rotate(-17 220 110)"/><ellipse cx="220" cy="110" rx="148" ry="65" transform="rotate(25 220 110)"/><ellipse cx="220" cy="110" rx="100" ry="87" transform="rotate(-55 220 110)"/><circle cx="220" cy="110" r="65" strokeDasharray="2 5"/><path d="M88 147 220 110 346 52M141 47l79 63 91 65"/></g><g fill="#c8c3ff"><circle cx="88" cy="147" r="4"/><circle cx="346" cy="52" r="4"/><circle cx="141" cy="47" r="3"/><circle cx="311" cy="175" r="3"/><circle cx="220" cy="110" r="7"/></g><circle cx="220" cy="110" r="25" fill="#17182b" stroke="#b7afff"/><path d="M207 121l13-24 13 24m-21-9h16m-8-15v24" stroke="#d8d5ff" strokeWidth="2" strokeLinecap="round"/></svg></div>
+              <span className="aix-eyebrow"><i/> YOUR INTELLIGENCE ENVIRONMENT</span>
+              <h2>Intelligence, on your terms.</h2>
+              <p>Think with specialized agents. Connect your own model. Turn every conversation into a structured record.</p>
+              <div className="aix-hero-actions"><button type="button" onClick={()=>openDesk("model-config")} className="aix-primary">Configure model <ArrowRight size={16}/></button><button type="button" onClick={()=>setDraft("calc: (12+8)*1.5")} className="aix-secondary"><Terminal size={16}/> Try without a key</button></div>
+              <div className="aix-starters"><span>QUICK START</span><div className="aix-prompt-grid">
+                {prompts.map((line,i)=>{const Glyph=[Terminal,BrainCircuit,MessagesSquare][i];return <button key={line} type="button" onClick={()=>setDraft(line)}><Glyph size={19}/><strong>{["Run a calculation","Explore a question","Start a conversation"][i]}</strong><small>{line}</small><ArrowRight size={15} className="aix-prompt-arrow"/></button>})}
+              </div></div>
             </div>
           ) : (
-            thread.messages.map((turn) => (
-              <p
-                key={turn.id}
-                className={
-                  "max-w-[40rem] text-sm leading-relaxed whitespace-pre-wrap " +
-                  (turn.role === "user" ? "self-end rounded-lg bg-surface px-3 py-2" : "self-start border-l-2 border-brass pl-3")
-                }
-              >
-                {turn.text}
-              </p>
-            ))
+            thread.messages.map(turn=><article key={turn.id} className={"aix-turn "+(turn.role==="user"?"aix-user-turn":"aix-agent-turn")}><div className="aix-turn-meta"><span className="aix-turn-avatar">{turn.role==="user"?"U":<Sparkles size={17}/>}</span><strong>{turn.role==="user"?"You":name}</strong>{turn.role==="agent"?<span className="aix-turn-tag">AGENT</span>:null}</div><p>{turn.text}</p></article>)
           )}
           {(thread.concepts ?? []).length > 0 ? (
-            <div className="border-t border-line pt-3">
+            <div className="aix-inline-concepts border-t border-line pt-3">
               <p className="text-sm text-muted">Understood</p>
               <ul className="mt-2 flex flex-col gap-1">
                 {(thread.concepts ?? []).map((concept) => (
@@ -427,12 +419,12 @@ export function Desk() {
               ))}
             </div>
           ) : null}
-          {busy ? <p className="text-sm text-muted">{bench ? "Asking the bench…" : "Reading…"}</p> : null}
+          {busy ? <p role="status" className="aix-thinking"><Activity size={17}/>{bench ? "Consulting the bench…" : "Agent is working…"}</p> : null}
         </div>
       </div>
 
       <form
-        className="shrink-0 border-t border-line px-4 py-3"
+        className="aix-composer-wrap"
         onSubmit={(event) => {
           event.preventDefault();
           void send(draft);
@@ -443,7 +435,7 @@ export function Desk() {
           void takeFiles(event.dataTransfer.files);
         }}
       >
-        <div className="mx-auto w-full max-w-2xl">
+        <div className="aix-composer">
           {error ? <p role="alert" className="mb-2 text-sm text-clay">{error}</p> : null}
           {held.length > 0 ? (
             <ul className="mb-2 flex flex-wrap gap-2">
@@ -459,7 +451,7 @@ export function Desk() {
               ))}
             </ul>
           ) : null}
-          <div className="flex items-end gap-2">
+          <div className="aix-compose-row">
             <input
               ref={fileRef}
               type="file"
@@ -481,7 +473,7 @@ export function Desk() {
             <textarea
               id="say"
               value={draft}
-              rows={1}
+              rows={2}
               maxLength={4000}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
@@ -490,36 +482,50 @@ export function Desk() {
                   void send(draft);
                 }
               }}
-              placeholder="Message"
-              className="min-h-11 flex-1 resize-none rounded-lg border border-line bg-surface px-3 py-2.5 text-sm"
+              placeholder="Ask, investigate, or give an instruction…"
+              className="aix-message-input"
             />
             <button
               type="button"
               disabled={busy || (!draft.trim() && held.every((file) => file.error || (!file.text && !file.image)))}
               onClick={() => void send(draft)}
-              className="min-h-11 rounded-lg bg-brass px-4 text-sm font-medium text-brass-ink disabled:opacity-40"
+              className="aix-primary aix-send"
             >
-              {busy ? "…" : "Send"}
+              {busy ? "…" : "Send"} <ArrowRight size={16}/>
             </button>
           </div>
+          <div className="aix-compose-tools"><button type="button" aria-pressed={searchOn} onClick={()=>setSearchOn(v=>!v)} disabled={busy}><Globe2 size={15}/> Wiki <i className={searchOn?"on":""}/></button><button type="button" aria-pressed={bench} onClick={()=>setBench(v=>!v)} disabled={busy}><Network size={15}/> Bench <i className={bench?"on":""}/></button><span>Enter to send · Shift + Enter for newline</span></div>
         </div>
+        <div className="aix-compose-caption">Model outputs may be inaccurate. Verify consequential decisions.</div>
       </form>
+        </main>
+        <aside className="aix-inspector" aria-label="Live context">
+          <div className="aix-inspector-title"><BrainCircuit size={19}/><div><strong>Context</strong><small>Live session state</small></div><span className="aix-live-dot"/></div>
+          {!deskOpen && <>
+            <div className="aix-inspector-section"><span className="aix-section-label">SESSION OVERVIEW</span><div className="aix-stat-grid"><div><span>Turns</span><strong>{thread.messages.length}</strong></div><div><span>Concepts</span><strong>{thread.concepts.length}</strong></div><div><span>Ledger</span><strong>{thread.ledger.length}</strong></div><div><span>Relations</span><strong>{thread.relations.length}</strong></div></div></div>
+            <div className="aix-inspector-section"><span className="aix-section-label">MODEL GATEWAY</span><div className="aix-gateway-card"><Cpu size={18}/><div><strong>{endpointOf(store.preset).label}</strong><small>{store.model||"No model selected"}</small></div><i className={key||isDirectBase(store.baseUrl)?"aix-key-dot ready":"aix-key-dot"}/></div><p>{key?"Key provided · connection unverified":isDirectBase(store.baseUrl)?"Local endpoint · connection unverified":"API key required for model responses"}</p><button className="aix-text-link" type="button" disabled={busy} onClick={()=>openDesk("model-config")}>Configure connection <ArrowRight size={14}/></button></div>
+            <div className="aix-inspector-section"><span className="aix-section-label">CONCEPT MEMORY</span>{thread.concepts.length?<div className="aix-memory-list">{thread.concepts.slice(-5).map(c=><div key={c.id}><CircleDot size={14}/><span><strong>{c.name}</strong><small>{c.kind}{c.note?" · "+c.note:""}</small></span></div>)}</div>:<div className="aix-empty-state"><Network size={25}/><strong>No concepts yet</strong><span>Concepts emerge as your agent responds.</span></div>}{thread.relations.slice(-3).map((r,i)=><p key={i} className="aix-relation">{r.from} <span>→ {r.rel} →</span> {r.to}</p>)}</div>
+            <div className="aix-inspector-section"><span className="aix-section-label">DECISION LEDGER</span>{thread.ledger.length?<div className="aix-memory-list">{thread.ledger.slice(-4).map(l=><div key={l.id}><ScrollText size={14}/><span><strong>{l.text}</strong><small>{l.kind}</small></span></div>)}</div>:<p>No records yet. Decisions and notes appear here.</p>}<button type="button" className="aix-text-link" disabled={busy} onClick={()=>openDesk("memory-config")}>Manage ledger <ArrowRight size={14}/></button></div>
+          </>}
+        </aside>
+      </div>
 
       {deskOpen ? (
-        <div className="fixed inset-0 z-20 flex bg-bg/80" role="presentation" onClick={() => setDeskOpen(false)}>
+        <div className="aix-overlay" role="presentation" onClick={() => setDeskOpen(false)}>
           <aside
             role="dialog"
-            aria-label="Desk"
-            className="desk-scroll ml-auto flex h-full w-full max-w-md flex-col gap-6 overflow-auto border-l border-line bg-bg px-4 py-4"
+            aria-label="Desk" aria-modal="true"
+            className="aix-drawer desk-scroll"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-medium tracking-widest text-brass uppercase">Desk</h2>
+            <div className="aix-drawer-header"><div><span className="aix-eyebrow">CONTROL PANEL</span><h2>Workspace settings</h2></div>
               <button type="button" onClick={() => setDeskOpen(false)} className="min-h-11 px-2 text-sm">
-                Close
+                Close <X size={16}/>
               </button>
             </div>
 
+            <nav className="aix-drawer-nav">{[["agent-config","Agent"],["model-config","Model"],["memory-config","Memory"],["export-config","Export"]].map(([id,label])=><button key={id} type="button" onClick={()=>setDeskTarget(id)} className={deskTarget===id?"selected":""}>{label}</button>)}</nav>
+            <div id="agent-config" className="aix-drawer-heading">Agent configuration</div>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" aria-pressed={searchOn} onClick={() => setSearchOn((value) => !value)} className={chip(searchOn)}>
                 {searchOn ? "Wiki search on" : "Wiki search off"}
@@ -654,6 +660,7 @@ export function Desk() {
               </button>
             ) : null}
 
+            <div id="model-config" className="aix-drawer-heading">Model gateway</div>
             <Connection
               store={store}
               apiKey={key}
@@ -671,6 +678,7 @@ export function Desk() {
               onKey={remember}
             />
 
+            <div id="export-config" className="aix-drawer-heading">Portability</div>
             <div className="rounded-card border border-line bg-surface p-4">
               <h2 className="text-sm font-medium">Take it anywhere</h2>
               <p className="mt-1 text-sm text-muted">The API key is never included. Room commands may contain room capabilities: keep them private.</p>
@@ -687,6 +695,7 @@ export function Desk() {
               </div>
             </div>
 
+            <div id="memory-config" className="aix-drawer-heading">Session memory</div>
             <Ledger
               items={thread.ledger}
               onAdd={(kind, text) => {
