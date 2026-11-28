@@ -29,6 +29,13 @@ try{
   });
   await page.goto(url);await page.getByRole('heading',{name:'What shall we explore?'}).waitFor();await page.screenshot({path:'browser-evidence/'+name+'-home.png'});
   assert.equal(await page.getByRole('complementary').count(),0);
+  assert.equal(await page.getByRole('button',{name:'Ledger',exact:true}).count(),1);
+  await page.getByRole('button',{name:'Ledger',exact:true}).click();
+  await page.getByText('Evidence ledger',{exact:true}).waitFor();
+  await page.keyboard.press('Escape');await page.getByRole('dialog',{name:'Desk'}).waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Ledger');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.screenshot({path:'browser-evidence/'+name+'-home.png'});
   await page.getByRole('button',{name:'Try without a key'}).click();assert.equal(await page.getByLabel('Message',{exact:true}).inputValue(),'calc: (12+8)*1.5');
   await page.getByRole('button',{name:'Send',exact:true}).click();await page.getByText('30',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Desk',exact:true}).click();await page.getByRole('button',{name:'New agent',exact:true}).click();await page.locator('#agent-name').fill('Evidence reviewer');
@@ -71,7 +78,7 @@ try{
   await page.route('https://api.openai.com/v1/chat/completions',async route=>{
    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
    primary++;assert.equal(route.request().headers()['authorization'],'Bearer fixture-primary-key');const b=route.request().postDataJSON();const parts=b.messages.at(-1).content;assert(parts.some(x=>x.type==='image_url'));const txt=parts.filter(x=>x.type==='text').map(x=>x.text).join(' ');assert.match(txt,/JSON evidence/);assert.match(txt,/Markdown evidence/);assert.match(txt,/CSV evidence/);assert.match(txt,/PDF evidence phrase/);assert.match(txt,/Web evidence/);assert.match(txt,/Ledger selected evidence/);assert.match(txt,/Original SHA-256/);assert.doesNotMatch(txt,/Unselected private evidence/);
-   return route.fulfill({status:200,headers:cors,json:{choices:[{message:{content:JSON.stringify({say:'Primary verified response',add:[{kind:'note',text:'Primary memory entry'}]})}}]}})
+   return route.fulfill({status:200,headers:cors,json:{choices:[{message:{content:JSON.stringify({say:"Primary verified response\n\n## Evidence summary\n\n| Claim | Result |\n| --- | --- |\n| Fixture | Pass |\n\n```json\n{\"verified\": true}\n```\n\n[Reference](https://example.com/test)\n\n<img src=\"https://example.com/tracking.png\">",add:[{kind:'note',text:'Primary memory entry'}]})}}]}})
   });
   await page.route('https://api.anthropic.com/v1/messages',async route=>{
    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
@@ -96,7 +103,8 @@ try{
   await selected.getByRole('button',{name:'Use in chat'}).click();
   await page.getByText(/ledger\.json · /).waitFor();
   await page.getByLabel('Message',{exact:true}).fill('Review these sources.');await page.getByRole('button',{name:'Send',exact:true}).click();await page.getByText(/Primary verified response/).waitFor({timeout:25000});await page.getByText(/Secondary verified response/).waitFor();
-  assert.equal(primary,1);assert.equal(secondary,1);assert.equal(searches,5);await page.getByText('Research sources and retrieval status',{exact:true}).click();await page.getByRole('link',{name:'https://example.com/test'}).waitFor();
+  assert.equal(primary,1);assert.equal(secondary,1);assert.equal(searches,5);
+  await page.getByRole('heading',{name:'Evidence summary'}).waitFor();await page.locator('.aix-answer table').waitFor();assert.match(await page.locator('.aix-answer pre').innerText(),/verified/);assert.equal(await page.locator('.aix-answer img').count(),0);assert.equal(await page.getByRole('button',{name:'Copy response'}).count(),2);await page.getByText('Research sources and retrieval status',{exact:true}).click();await page.getByRole('link',{name:'https://example.com/test'}).waitFor();
   await page.getByText(/Run receipt · parallel/).click();await page.getByRole('button',{name:'Verify digest'}).click();await page.getByText('Digest matches',{exact:true}).waitFor();
   await page.screenshot({path:'browser-evidence/'+name+'-session.png'});
   await page.reload();await page.getByText(/Primary verified response/).waitFor();await page.getByRole('button',{name:'Desk',exact:true}).click();await page.getByRole('button',{name:'Model',exact:true}).click();assert.equal(await page.locator('#key').inputValue(),'');assert.equal(await page.locator('.aix-profile').getByLabel('API key',{exact:true}).inputValue(),'');assert.equal(await page.getByLabel('Tavily API key',{exact:true}).inputValue(),'');await page.getByRole('button',{name:'Memory',exact:true}).click();await page.getByText('Primary memory entry',{exact:true}).waitFor();await page.getByText('ledger.json',{exact:true}).waitFor();assert.equal(await page.locator('.aix-evidence-record').count(),7);

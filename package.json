@@ -16,7 +16,9 @@
     "lucide-react": "0.510.0",
     "pdfjs-dist": "5.4.149",
     "react": "19.2.0",
-    "react-dom": "19.2.0"
+    "react-dom": "19.2.0",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.1.13",
