@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-bg: #101418;
+  --color-surface: #181e24;
+  --color-raised: #212932;
+  --color-fg: #ece7df;
+  --color-muted: #9b948a;
+  --color-faint: #6f685f;
+  --color-line: #2c353e;
+  --color-brass: #c4a15a;
+  --color-brass-ink: #1c1508;
+  --color-clay: #c47a62;
+
+  --radius-card: 0.875rem;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: #c4a15a;
+    color: #1c1508;
+  }
+}
+
+@utility desk-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+
+@theme {
+  --color-bg: #0a101a;
+  --color-surface: #111c2b;
+  --color-raised: #1a293b;
+  --color-fg: #ecf3f6;
+  --color-muted: #a5b5c5;
+  --color-faint: #8595a6;
+  --color-line: #28394c;
+  --color-brass: #9fe7d9;
+  --color-brass-ink: #0a2528;
+  --color-clay: #ffab9b;
+  --radius-card: 1rem;
+}
+.aix-shell {
+  background: radial-gradient(ellipse at 50% 0%, #172b3b 0, #0a101a 55%);
+}
+.aix-header {
+  background: #0c1522;
+  box-shadow: 0 8px 32px #0003;
+  padding-inline: clamp(1rem,4vw,3rem);
+}
+.aix-welcome {
+  position:relative;
+  padding:clamp(1.5rem,5vw,3.5rem);
+  border:1px solid #2a4052;
+  border-radius:1.5rem;
+  background:linear-gradient(145deg,#192b3d,#101b29 65%);
+  box-shadow:0 24px 70px #0004;
+}
+.aix-kicker {color:#9fe7d9;font:600 .72rem ui-monospace,monospace;letter-spacing:.16em}
+.aix-headline {font-size:clamp(2rem,5vw,3.8rem);line-height:1.05;font-weight:600;letter-spacing:-.045em;margin-top:1.3rem;max-width:12ch}
+.aix-status {font:500 .65rem ui-monospace,monospace;letter-spacing:.10em;color:#9fe7d9;margin-top:1rem}
+.aix-welcome button:hover {background:#21364a;border-color:#9fe7d9}
+button,input,select,textarea {transition:background-color .15s,border-color .15s}
+:focus-visible {outline:2px solid #9fe7d9;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
