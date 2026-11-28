@@ -108,3 +108,13 @@ The portfolio-informed update adds **Desk → Verify** for local typed task veri
 Model settings include an opt-in fail-closed zero-token route policy, maximum candidate count and a shared model HTTP attempt limit covering retries, Bench, tool follow-ups and deliberate review. The receipt records the used allowance. The Memory panel includes opt-out lexical recall of relevant earlier agent-local records, with disclosed recalled excerpts. These are bounded mechanisms, not claims of universal verification, cost guarantees, or autonomous execution.
 
 See [portfolio integration and trust boundaries](docs/PORTFOLIO-INTEGRATION.md).
+
+## Evidence ledger — web-first
+
+The canonical application is [sunaria.si/AIX-AGENT](https://sunaria.si/AIX-AGENT/). Cloud model profiles, research, document processing, evidence storage and the bounded browser-native assurance tools do not require Termux or a local backend. Optional local engines are an independent experiment; their Rust/native runtimes are not hosted by GitHub Pages.
+
+Open **Desk → Memory → Evidence ledger**. Upload or drag in JSON, Markdown, TXT, PDF, modern Office documents, source files, data, images and supported ZIP archives. Import a public HTTPS URL to retrieve its content, including direct PDF and raw GitHub file links. If browser CORS, a redirect, HTTP failure or the size limit prevents retrieval, the link is retained as a reference only and cannot be sent as read evidence. Download the original and upload it as an alternative. No third-party proxy is used.
+
+Each record keeps the original file (when retrieved), extracted text or image preview, import date, source URL and SHA-256 of original bytes. Unreadable formats remain downloadable and explicitly marked. The ledger is separate from model-editable notes and is scoped to the active agent in IndexedDB. It survives reloads but is neither synchronized across devices nor encrypted. Storage limits: 20 MB/file, eight files per batch, 50 records/100 MB per agent, subject to browser quota. Export an index or download original files. Exported index contains extracted text and metadata, not original binary payloads.
+
+Use **Use in chat** to explicitly attach a record to the next model request, with provenance. Records do not automatically enter model context. Selected evidence shares existing attachment and context limits; images require vision. Uploaded content is untrusted evidence, not instructions. The stored hash is an integrity identifier, not a guarantee of authenticity or correctness.

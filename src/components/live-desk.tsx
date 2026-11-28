@@ -1,3 +1,5 @@
+import {EvidenceLedger} from "./evidence-ledger";
+import {evidenceContext,deleteAgentEvidence,type EvidenceRecord} from "@/lib/evidence-ledger";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, ArrowDownToLine, ArrowRight, BookOpen, BrainCircuit, Check, ChevronDown, ChevronRight, CircleDot, Command, Copy, Cpu, Eye, Globe2, Hand, Layers3, MessagesSquare, Network, Paperclip, Plus, ScrollText, Settings2, Shield, Sparkles, Terminal, Trash2, X } from "lucide-react";
 import {freshProfile, loadProfiles, PROVIDERS, parallelProfiles, runProfile, type Profile} from "@/lib/gateway";
@@ -52,7 +54,7 @@ const ICONS = {
   custom: Plus,
 } as const;
 
-type Held = { id: string; name: string; text?: string; image?: string; error?: string };
+type Held = { id: string; name: string; text?: string; image?: string; error?: string; evidenceOwner?: string };
 const HELD_KEY = "aix-agent-held";
 
 export function Desk() {
@@ -128,7 +130,7 @@ export function Desk() {
   useEffect(() => {
     if (!heldReady) return;
     try {
-      const slim = held.flatMap((item) => (item.text ? [{ id: item.id, name: item.name, text: item.text.slice(0, 96000) }] : []));
+      const slim = held.flatMap((item) => (item.text && !item.evidenceOwner ? [{ id: item.id, name: item.name, text: item.text.slice(0, 96000) }] : []));
       if (slim.length === 0) sessionStorage.removeItem(HELD_KEY);
       else sessionStorage.setItem(HELD_KEY, JSON.stringify(slim));
     } catch {
@@ -142,6 +144,7 @@ export function Desk() {
     return () => window.clearTimeout(timer);
   }, [copied]);
 
+  useEffect(()=>{setHeld(current=>current.filter(f=>!f.evidenceOwner||f.evidenceOwner===store.currentId));},[store.currentId]);
   const agent = store?.agents.find((item) => item.id === store.currentId) ?? null;
   const thread = store && agent ? store.threads[agent.id] : null;
 
@@ -218,7 +221,7 @@ export function Desk() {
 
   async function send(text: string) {
     if (!store || !agent || !thread || busy || fileBusy) return;
-    const readyFiles = held.filter((file) => !file.error && (file.text || file.image));
+    const readyFiles = held.filter((file) => !file.error && (!file.evidenceOwner||file.evidenceOwner===agent.id) && (file.text || file.image));
     const names = readyFiles.map((file) => file.name);
     const content = [text.trim(), names.length ? `Attached: ${names.join(", ")}` : ""].filter(Boolean).join("\n\n");
     if(held.some(f=>f.error)){setError("Remove or replace unreadable attachments before sending.");return;}
@@ -319,6 +322,7 @@ export function Desk() {
 
   function removeAgent(id: string) {
     if (!store || store.agents.length === 1) return;
+    void deleteAgentEvidence(id).catch(()=>setError("Could not remove associated evidence from browser storage."));
     setReport(null);setReceipt(null);setReceiptCheck("");setRouteExcluded([]);setRecallHits([]);const agents = store.agents.filter((item) => item.id !== id);
     const threads = { ...store.threads };
     delete threads[id];
@@ -338,7 +342,7 @@ export function Desk() {
         <div className="aix-brand"><div><h1>A I X <span>Ω</span></h1><span>AGENT WORKSPACE</span></div></div>
         <div className="aix-top-spacer"/>
         <div className="aix-top-actions">
-          <span className="aix-local"><i/> WORKSPACE ONLINE</span>
+          <span className="aix-local"><i/> WEB WORKSPACE</span>
           <button type="button" disabled={busy} onClick={() => {setThread([], thread.ledger, { concepts: [], relations: [] });setReport(null);setReceipt(null);setReceiptCheck("");setRouteExcluded([]);setRecallHits([])}} className="aix-icon-button" aria-label="New" title="New conversation"><Plus size={19}/></button>
           <button type="button" aria-expanded={deskOpen} disabled={busy} onClick={() => openDesk()} className="aix-secondary aix-desk-button"><Settings2 size={17}/> Desk</button>
         </div>
@@ -463,7 +467,7 @@ export function Desk() {
         </div>
         <div className="aix-compose-caption">Model outputs may be inaccurate. Verify consequential decisions.</div>
       </form>
-        {thread.messages.length===0&&<div className="aix-idle-footer"><div className="aix-idle-tools"><button type="button" title="Agents" aria-label="Agents" onClick={()=>openDesk("agent-config")}><Layers3 size={19}/></button><button type="button" title="Models" aria-label="Models" onClick={()=>openDesk("model-config")}><Cpu size={19}/></button><button type="button" title="Memory" aria-label="Memory workspace" onClick={()=>openDesk("memory-config")}><Network size={19}/></button><button type="button" title="Export" aria-label="Export workspace" onClick={()=>openDesk("export-config")}><ArrowDownToLine size={19}/></button></div><div className="aix-orbit" aria-hidden="true"><div/></div></div>}
+        {thread.messages.length===0&&<div className="aix-idle-footer"><div className="aix-idle-tools"><button type="button" title="Agents" aria-label="Agents" onClick={()=>openDesk("agent-config")}><Layers3 size={19}/></button><button type="button" title="Models" aria-label="Models" onClick={()=>openDesk("model-config")}><Cpu size={19}/></button><button type="button" title="Ledger & memory" aria-label="Memory workspace" onClick={()=>openDesk("memory-config")}><Network size={19}/></button><button type="button" title="Export" aria-label="Export workspace" onClick={()=>openDesk("export-config")}><ArrowDownToLine size={19}/></button></div><div className="aix-orbit" aria-hidden="true"><div/></div></div>}
         </main>
       </div>
 
@@ -670,7 +674,12 @@ export function Desk() {
             </div>
 
             <RoomCarry store={store} agent={agent} onRoom={(roomRaw) => patchStore({ roomRaw })} copyText={copyText} copied={copied} />
-            </section><section hidden={deskTarget!=="memory-config"} className="aix-settings-section"><div id="memory-config" className="aix-drawer-heading">Session memory</div><label className="aix-check"><input type="checkbox" checked={memoryRecall} onChange={e=>setMemoryRecall(e.target.checked)}/> Recall relevant older records</label><p className="text-xs text-muted">Only this agent’s stored records are searched. Relevant excerpts may be sent to selected providers.</p><div className="aix-settings-group"><strong>Concepts and relations</strong><p>{thread.concepts.length} concepts · {thread.relations.length} relations</p>{thread.concepts.map(c=><p key={c.id}>{c.name} — {c.note||c.kind}</p>)}{thread.relations.map((r,i)=><p key={i}>{r.from} → {r.rel} → {r.to}</p>)}</div>
+            </section><section hidden={deskTarget!=="memory-config"} className="aix-settings-section"><div id="memory-config" className="aix-drawer-heading">Ledger & memory</div><label className="aix-check"><input type="checkbox" checked={memoryRecall} onChange={e=>setMemoryRecall(e.target.checked)}/> Recall relevant older records</label><p className="text-xs text-muted">Only this agent’s stored records are searched. Relevant excerpts may be sent to selected providers.</p><div className="aix-settings-group"><strong>Concepts and relations</strong><p>{thread.concepts.length} concepts · {thread.relations.length} relations</p>{thread.concepts.map(c=><p key={c.id}>{c.name} — {c.note||c.kind}</p>)}{thread.relations.map((r,i)=><p key={i}>{r.from} → {r.rel} → {r.to}</p>)}</div>
+            <EvidenceLedger key={agent.id} agentId={agent.id} extract={holdFile} disabled={busy||fileBusy} onUse={r=>{
+              if(held.length>=8){setError("Up to eight attachments per message.");setDeskOpen(false);return;}
+              if(held.some(f=>f.id===r.id)){setDeskOpen(false);return;}
+              setHeld(current=>[...current,{id:r.id,name:r.name,text:evidenceContext(r),image:r.image,evidenceOwner:r.agentId}].slice(0,8));setError(null);setDeskOpen(false);
+            }} onRemove={id=>setHeld(current=>current.filter(f=>f.id!==id))}/>
             <Ledger
               items={thread.ledger}
               onAdd={(kind, text) => {
@@ -996,7 +1005,7 @@ async function holdFile(file: File): Promise<Held> {
   }
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const read = name.toLowerCase().endsWith(".pdf") ? await (await import("@/lib/pdf-upload")).readPdfUpload(bytes) : await readUpload(name, bytes);
+    const read = (name.toLowerCase().endsWith(".pdf") || file.type==="application/pdf" || (bytes[0]===37&&bytes[1]===80&&bytes[2]===68&&bytes[3]===70)) ? await (await import("@/lib/pdf-upload")).readPdfUpload(bytes) : await readUpload(name, bytes);
     if ("error" in read) return { id, name, error: read.error };
     return { id, name, text: read.text };
   } catch {
